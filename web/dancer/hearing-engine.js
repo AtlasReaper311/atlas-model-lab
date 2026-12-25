@@ -2,7 +2,7 @@
  * Atlas Model Lab, browser engine for the hearing network.
  * Plain JavaScript, no dependencies. It repeats, step by step, what
  * src/atlas_model_lab/hearing/ does in Python: sound -> log-mel picture -> onsets ->
- * 32 x 28 patch -> Dense/ReLU, Dense/ReLU, Dense/sigmoid. Weights arrive as one float32
+ * two 32 x 28 pictures -> Dense/ReLU, Dense/ReLU, Dense/sigmoid. Weights arrive as one float32
  * block in the order w0, b0, w1, b1, w2, b2 (weights row-major, shape inputs x outputs).
  */
 (function (root) {
@@ -12,7 +12,8 @@
   const F_MIN = 40, F_MAX = 10000, PATCH_FRAMES = 28, PRE_FRAMES = 2;
   const FLOOR_DB = -10, RANGE_DB = 60, EPSILON = 1e-10;
   const MEDIAN_SECONDS = 0.4, MIN_GAP_SECONDS = 0.03, THRESHOLD_OFFSET = 6;
-  const SIZES = [N_MEL * PATCH_FRAMES, 128, 64, 3];
+  const FLUX_RANGE_DB = 30;
+  const SIZES = [2 * N_MEL * PATCH_FRAMES, 192, 96, 3];
   const DRUMS = ["kick", "snare", "hat"];
 
   const hzToMel = (f) => 2595 * Math.log10(1 + f / 700);
@@ -129,19 +130,35 @@
     return peaks;
   }
 
-  /** One network input: 32 bands x 28 frames, scaled 0 to 1 against the patch's own loudest point. */
-  function patchAt(grid, onsetFrame) {
-    const start = onsetFrame - PRE_FRAMES;
-    const raw = new Float64Array(N_MEL * PATCH_FRAMES).fill(FLOOR_DB - RANGE_DB);
+  /** Where the sound just got louder: each band's rise over the louder of the two frames before. */
+  function changeGrid(grid) {
+    const clipped = grid.map((row) => row.map((v) => Math.max(v, FLOOR_DB)));
+    return clipped.map((row, t) => {
+      const one = clipped[Math.max(t - 1, 0)], two = clipped[t < 2 ? 0 : t - 2];
+      return row.map((v, b) => Math.max(v - Math.max(one[b], two[b]), 0));
+    });
+  }
+
+  /**
+   * One network input: two 32 x 28 pictures, values 0 to 1. First the sound itself, scaled to the
+   * patch's own loudest point; then how much each band just rose, in fixed decibels.
+   */
+  function patchAt(grid, onsetFrame, change) {
+    const rises = change || changeGrid(grid);
+    const size = N_MEL * PATCH_FRAMES, start = onsetFrame - PRE_FRAMES;
+    const raw = new Float64Array(size).fill(FLOOR_DB - RANGE_DB), rise = new Float64Array(size);
     let peak = FLOOR_DB;
     for (let f = 0; f < PATCH_FRAMES; f += 1) {
       const source = start + f;
       if (source < 0 || source >= grid.length) continue;
-      for (let b = 0; b < N_MEL; b += 1) raw[b * PATCH_FRAMES + f] = grid[source][b];
+      for (let b = 0; b < N_MEL; b += 1) { raw[b * PATCH_FRAMES + f] = grid[source][b]; rise[b * PATCH_FRAMES + f] = rises[source][b]; }
     }
-    for (let i = 0; i < raw.length; i += 1) peak = Math.max(peak, raw[i]);
-    const out = new Float64Array(raw.length);
-    for (let i = 0; i < raw.length; i += 1) out[i] = Math.min(1, Math.max(0, (raw[i] - peak) / RANGE_DB + 1));
+    for (let i = 0; i < size; i += 1) peak = Math.max(peak, raw[i]);
+    const out = new Float64Array(2 * size);
+    for (let i = 0; i < size; i += 1) {
+      out[i] = Math.min(1, Math.max(0, (raw[i] - peak) / RANGE_DB + 1));
+      out[size + i] = Math.min(1, Math.max(0, rise[i] / FLUX_RANGE_DB));
+    }
     return out;
   }
 
@@ -188,15 +205,15 @@
 
   /** Listen to a whole recording: every onset, with the picture and the network's three numbers. */
   function listen(layers, samples) {
-    const grid = logMel(samples);
+    const grid = logMel(samples), rises = changeGrid(grid);
     return pickOnsets(grid).map((frame) => {
-      const patch = patchAt(grid, frame);
+      const patch = patchAt(grid, frame, rises);
       const values = trace(layers, patch);
       return { frame, time: (frame * HOP) / SAMPLE_RATE, patch, values, probabilities: Array.from(values[values.length - 1]) };
     });
   }
 
-  const api = { SAMPLE_RATE, N_FFT, HOP, N_MEL, PATCH_FRAMES, SIZES, DRUMS, decodeBase64Float32, unpack, logMel, spectralFlux, pickOnsets, patchAt, trace, listen };
+  const api = { SAMPLE_RATE, N_FFT, HOP, N_MEL, PATCH_FRAMES, SIZES, DRUMS, decodeBase64Float32, unpack, logMel, spectralFlux, pickOnsets, changeGrid, patchAt, trace, listen };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HearingEngine = api;
 }(typeof self !== "undefined" ? self : this));
