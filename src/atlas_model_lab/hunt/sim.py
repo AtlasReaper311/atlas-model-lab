@@ -45,7 +45,9 @@ class World:
 class Policy(Protocol):
     """Chooses ``(turn, thrust)`` for one team, each of shape ``(B, 2)``."""
 
-    def act(self, world: World, team: int) -> tuple[FloatArray, FloatArray]: ...
+    def act(self, world: World, team: int) -> tuple[FloatArray, FloatArray]:
+        """Return the turn and thrust for the two bodies of ``team`` (0 hunters, 1 hiders)."""
+        raise NotImplementedError
 
 
 @dataclass
