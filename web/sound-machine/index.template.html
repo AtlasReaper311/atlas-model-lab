@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Sound machine: a neural network that invents drums</title>
+<meta name="claude:search" content="A drum sound designer. A small neural network written from scratch in NumPy invents kicks, snares and hats. You slide named controls such as pitch, length and brightness, hear each sound, keep the ones you like, download them as WAV files and try them in a 16 step beat grid. Dark amber instrument look with a waveform and spectrogram. Similar to a drum synth, a sample generator or a generative sound design tool.">
+<style>
+  :root {
+    --bg: #07070b; --panel: #0e0e15; --line: #23232e; --text: #e8e8e0; --dim: #8a8a86;
+    --amber: #f5a623; --blue: #5aa9ff;
+    --mono: ui-monospace, "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text); font: 15px/1.5 var(--mono); min-height: 100dvh;
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(245, 166, 35, 0.07), transparent 60%), var(--bg);
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  header, main, footer { max-width: 980px; margin: 0 auto; }
+  h1 { font: 400 clamp(30px, 7vw, 48px)/1.05 var(--serif); margin: 0 0 6px; }
+  h2 { font: 600 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin: 0 0 10px; }
+  .sub { margin: 0; color: var(--dim); max-width: 64ch; font-size: 13px; }
+  .facts { margin: 8px 0 14px; font-size: 12px; letter-spacing: 0.06em; color: var(--amber); text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit; font-size: 13px; color: var(--text); background: #14141c; border: 1px solid #34343f;
+    border-radius: 8px; padding: 10px 14px; min-height: 46px; cursor: pointer; letter-spacing: 0.04em;
+  }
+  button:hover { border-color: var(--amber); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .tabs button { font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .tabs button[aria-selected="true"] { background: var(--amber); color: #120c00; border-color: var(--amber); font-weight: 700; }
+  .scopewrap { position: relative; }
+  #scope { width: 100%; height: 230px; display: block; border-radius: 8px; background: #000; border: 1px solid #34343f; cursor: pointer; touch-action: manipulation; }
+  .meters { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+  .meters b { color: var(--text); font-weight: 600; }
+  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .actions button.primary { background: var(--amber); color: #120c00; border-color: var(--amber); font-weight: 700; }
+  .slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin: 12px 0 0; }
+  .slider label { font-size: 13px; }
+  .slider output { font-size: 12px; color: var(--amber); text-align: right; min-width: 9ch; }
+  .slider input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--amber); margin: 0; }
+  .slider.wild label { color: var(--blue); }
+  .slider.wild output { color: var(--blue); }
+  .twocol { display: grid; gap: 12px; }
+  .kept { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; min-height: 46px; }
+  .chip { display: inline-flex; border: 1px solid #34343f; border-radius: 8px; overflow: hidden; background: #14141c; }
+  .chip button { border: 0; border-radius: 0; min-height: 44px; padding: 8px 12px; background: transparent; }
+  .chip button + button { border-left: 1px solid #34343f; color: var(--dim); }
+  .chip.kick button:first-child { border-left: 3px solid var(--amber); }
+  .chip.snare button:first-child { border-left: 3px solid var(--blue); }
+  .chip.hat button:first-child { border-left: 3px solid #9be37a; }
+  .empty { color: var(--dim); font-size: 12px; align-self: center; }
+  .grid { display: grid; grid-template-columns: 54px repeat(16, 1fr); gap: 3px; align-items: center; }
+  .grid .name { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .grid .cell { min-height: 40px; padding: 0; border-radius: 5px; background: #14141c; border: 1px solid #2a2a35; }
+  .grid .cell:nth-of-type(4n+2) { border-color: #3d3d4a; }
+  .grid .cell[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); }
+  .grid .cell.now { box-shadow: 0 0 0 2px var(--blue); }
+  .gridtools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .gridtools .slider { margin: 0; min-width: 150px; flex: 1; }
+  #toast { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1b1b25; border: 1px solid var(--amber); padding: 9px 14px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 92vw; }
+  #toast.show { opacity: 1; }
+  footer { margin-top: 14px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
+  footer p { margin: 0; max-width: 92ch; }
+  @media (min-width: 860px) { .twocol { grid-template-columns: 1.15fr 1fr; align-items: start; } #scope { height: 280px; } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 40px repeat(16, 1fr); gap: 2px; } .grid .cell { min-height: 34px; border-radius: 3px; } .actions button { padding: 8px 4px; font-size: 12px; } }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sound machine</h1>
+  <p class="sub">A neural network I wrote from scratch in NumPy, running in this page, invents its own kicks, snares and hats. Slide, listen, keep the ones you like and take them into your own music.</p>
+  <p class="facts" id="facts"></p>
+</header>
+
+<main>
+  <div class="tabs" role="tablist" aria-label="Drum family">
+    <button role="tab" id="tab-kick" aria-selected="true" data-family="0">Kick</button>
+    <button role="tab" id="tab-snare" aria-selected="false" data-family="1">Snare</button>
+    <button role="tab" id="tab-hat" aria-selected="false" data-family="2">Hat</button>
+  </div>
+
+  <div class="twocol">
+    <section class="panel" aria-label="The sound">
+      <div class="scopewrap"><canvas id="scope" role="img" aria-label="Waveform above, spectrogram below. Tap to play."></canvas></div>
+      <p class="meters" aria-live="polite"><span>peak <b id="m-peak">-</b></span><span>loudness <b id="m-rms">-</b></span><span>length <b id="m-len">-</b></span><span>seed <b id="m-seed">-</b></span></p>
+      <div class="actions">
+        <button id="play" class="primary" type="button" aria-label="Play this sound">Play</button>
+        <button id="invent" type="button" aria-label="Invent a new sound">Invent</button>
+        <button id="keep" type="button" aria-label="Keep this sound in my kit">Keep</button>
+        <button id="save1" type="button" aria-label="Download this sound">Save</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Sliders">
+      <h2>Shape it</h2>
+      <div id="sliders"></div>
+      <p class="sub" style="margin-top:12px">Named sliders were measured on the network's own sounds, so they are close, not exact. Blue sliders are wild: they move along whatever else changes the sound most.</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Your kit">
+    <h2>Your kit</h2>
+    <div class="kept" id="kept"></div>
+    <div class="actions" style="grid-template-columns: repeat(2, 1fr)">
+      <button id="savekit" type="button">Download kit (.zip of WAVs)</button>
+      <button id="clearkit" type="button">Clear kit</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Beat grid">
+    <h2>Try them in a beat</h2>
+    <div class="grid" id="grid" role="group" aria-label="Sixteen step beat grid"></div>
+    <div class="gridtools">
+      <button id="beatplay" type="button">Play beat</button>
+      <button data-pattern="boom" type="button">Boom bap</button>
+      <button data-pattern="four" type="button">Four on floor</button>
+      <button data-pattern="trap" type="button">Trap</button>
+      <button data-pattern="clear" type="button">Clear</button>
+      <div class="slider"><label for="bpm">Tempo</label><output id="bpm-out">90</output><input id="bpm" type="range" min="60" max="170" value="90"></div>
+      <div class="slider"><label for="swing">Swing</label><output id="swing-out">0%</output><input id="swing" type="range" min="0" max="40" value="0"></div>
+    </div>
+    <p class="sub" style="margin-top:8px">The beat plays each family's current sound, so you can keep sliding while it loops.</p>
+  </section>
+</main>
+
+<footer>
+  <p id="about"></p>
+  <p>The network has only ever met drums that code made from sine waves, filtered noise and decay curves. It has never heard a recording and it did not copy anyone's samples. Its sounds are its own blend of what it learned, so expect them to be cleaner and less characterful than a good sample pack.</p>
+  <p>I could not listen to these when I built the page. What I could check was measured: levels, spectra, length and whether another network that listens to drums calls them what they are. See docs/SOUND-MACHINE.md in atlas-model-lab. Your ears decide whether they are any good.</p>
+</footer>
+<div id="toast" role="status"></div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+(function () {
+  "use strict";
+  const E = SoundMachine;
+  const META = __META__;
+  const FAMILIES = ["kick", "snare", "hat"];
+  const GAINS = [0.95, 0.8, 0.5];
+  const model = E.unpack(E.decodeBase64Float32("__WEIGHTS__"), META.sizes);
+  const Z = META.latent;
+  const $ = (id) => document.getElementById(id);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const TOP_NOTE = META.sounds.toLocaleString("en-GB") + " code-made drums, " + META.steps.toLocaleString("en-GB") + " training steps";
+
+  $("facts").textContent = META.parameters_total.toLocaleString("en-GB") + " learned numbers  |  " + META.parameters_decoder.toLocaleString("en-GB") + " of them run here";
+  $("about").textContent = "Trained on " + TOP_NOTE + ". Each sound is a ten number code that the network turns into a hit. Sliders move that code.";
+
+  /* ---------- state ---------- */
+  const state = { family: 0, voices: [], kept: [], ctx: null, playing: false, step: 0, nextTime: 0, timer: null };
+  const grid = [new Array(16).fill(false), new Array(16).fill(false), new Array(16).fill(false)];
+  const PATTERNS = {
+    boom: [[1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0], [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0], [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]],
+    four: [[1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0], [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]],
+    trap: [[1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0], [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0], [1,1,1,1, 1,0,1,1, 1,1,1,1, 1,0,1,0]],
+  };
+
+  function randomCode(generator, spread) {
+    const code = new Float64Array(Z);
+    for (let i = 0; i < Z; i += 1) code[i] = generator.gauss() * spread;
+    return code;
+  }
+  function makeVoice(family, seed) {
+    const generator = E.rng(seed);
+    return { family, seed, code: randomCode(generator, 0.85), audio: null, buffer: null, spec: null, levels: null };
+  }
+  function renderVoice(voice) {
+    const family = [0, 0, 0]; family[voice.family] = 1;
+    const features = E.decode(model, voice.code, Float64Array.from(family));
+    voice.audio = E.render(features, E.makeNoise(voice.seed));
+    voice.levels = E.levels(voice.audio);
+    voice.spec = null;
+    voice.buffer = null;
+  }
+  function bufferFor(voice) {
+    if (!state.ctx) return null;
+    if (!voice.buffer) {
+      voice.buffer = state.ctx.createBuffer(1, E.LENGTH, E.SAMPLE_RATE);
+      voice.buffer.getChannelData(0).set(Float32Array.from(voice.audio));
+    }
+    return voice.buffer;
+  }
+  function audioContext() {
+    if (!state.ctx) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      state.ctx = new Context();
+      state.master = state.ctx.createGain();
+      state.master.gain.value = 0.9;
+      state.master.connect(state.ctx.destination);
+    }
+    if (state.ctx.state === "suspended") state.ctx.resume();
+    return state.ctx;
+  }
+  function play(voice, when, gain) {
+    const ctx = audioContext(), buffer = bufferFor(voice);
+    const source = ctx.createBufferSource(), level = ctx.createGain();
+    source.buffer = buffer; level.gain.value = gain; source.connect(level); level.connect(state.master);
+    source.start(when || 0);
+    return source;
+  }
+
+  FAMILIES.forEach((name, index) => { state.voices.push(makeVoice(index, 1000 + index * 77)); renderVoice(state.voices[index]); });
+  const current = () => state.voices[state.family];
+
+  /* ---------- sliders ---------- */
+  function pretty(value, unit) {
+    if (unit === "hz") return value >= 1000 ? (value / 1000).toFixed(1) + " kHz" : Math.round(value) + " Hz";
+    if (unit === "ms") return Math.round(value * 1000) + " ms";
+    return value.toFixed(1) + " dB";
+  }
+  function buildSliders() {
+    const knobs = META.knobs[FAMILIES[state.family]];
+    const host = $("sliders");
+    host.textContent = "";
+    const rows = knobs.labels.map((label, index) => ({ label, index, wild: false }))
+      .concat([{ label: "Wild A", index: 0, wild: true }, { label: "Wild B", index: 1, wild: true }]);
+    rows.forEach((row, position) => {
+      const wrap = document.createElement("div");
+      wrap.className = "slider" + (row.wild ? " wild" : "");
+      const label = document.createElement("label"), out = document.createElement("output"), input = document.createElement("input");
+      input.type = "range"; input.id = "s" + position; input.min = row.wild ? "-3" : "-2.6"; input.max = row.wild ? "3" : "2.6"; input.step = "0.01";
+      label.htmlFor = input.id; label.textContent = row.label; out.htmlFor = input.id;
+      input.addEventListener("input", () => {
+        const value = parseFloat(input.value), voice = current();
+        voice.code = row.wild ? E.moveWild(knobs, voice.code, row.index, value) : E.moveSlider(knobs, voice.code, row.index, value);
+        scheduleRender();
+        syncSliders(position);
+      });
+      input.addEventListener("change", () => play(current(), 0, GAINS[state.family]));
+      wrap.append(label, out, input);
+      host.appendChild(wrap);
+    });
+    syncSliders(-1);
+  }
+  function syncSliders(skip) {
+    const knobs = META.knobs[FAMILIES[state.family]], voice = current();
+    const reading = E.readings(knobs, voice.code), wild = E.wildReadings(knobs, voice.code);
+    const rows = $("sliders").children;
+    for (let position = 0; position < rows.length; position += 1) {
+      const input = rows[position].querySelector("input"), out = rows[position].querySelector("output");
+      const isWild = position >= knobs.labels.length, index = isWild ? position - knobs.labels.length : position;
+      const value = isWild ? wild[index] : reading[index];
+      if (position !== skip) input.value = String(Math.max(parseFloat(input.min), Math.min(parseFloat(input.max), value)));
+      if (isWild) out.textContent = value.toFixed(1);
+      else {
+        let measured = knobs.mean[index] + knobs.spread[index] * value;
+        if (knobs.log[index]) measured = Math.exp(measured);
+        out.textContent = pretty(measured, knobs.units[index]);
+      }
+    }
+  }
+
+  /* ---------- drawing ---------- */
+  const scope = $("scope");
+  function heat(v) {
+    const x = Math.max(0, Math.min(1, v));
+    const r = Math.round(255 * Math.min(1, x * 1.6)), g = Math.round(255 * Math.max(0, Math.min(1, (x - 0.25) * 1.5)) * 0.78), b = Math.round(255 * Math.max(0, (x - 0.75) * 3) * 0.6);
+    return [r, g, b];
+  }
+  function draw(playhead) {
+    const w = Math.max(1, Math.round(scope.clientWidth * dpr)), h = Math.max(1, Math.round(scope.clientHeight * dpr));
+    if (scope.width !== w || scope.height !== h) { scope.width = w; scope.height = h; }
+    const ctx = scope.getContext("2d"), voice = current();
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+    const waveH = Math.round(h * 0.4), specTop = waveH + 4, specH = h - specTop;
+    // waveform: the loudest and quietest sample in each column
+    ctx.strokeStyle = "#f5a623"; ctx.lineWidth = 1; ctx.beginPath();
+    const mid = waveH / 2, perColumn = voice.audio.length / w;
+    for (let x = 0; x < w; x += 1) {
+      let lo = 1, hi = -1;
+      for (let n = Math.floor(x * perColumn); n < Math.floor((x + 1) * perColumn); n += 1) { const v = voice.audio[n]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      ctx.moveTo(x + 0.5, mid - hi * mid * 0.96); ctx.lineTo(x + 0.5, mid - lo * mid * 0.96 + 1);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = "#2a2a35"; ctx.beginPath(); ctx.moveTo(0, mid + 0.5); ctx.lineTo(w, mid + 0.5); ctx.stroke();
+    // spectrogram: time across, pitch up (log scale from 40 Hz to 20 kHz), brightness is loudness
+    if (!voice.spec) voice.spec = E.spectrum(voice.audio);
+    const image = ctx.createImageData(w, specH), top = 20000, bottom = 40, binHz = E.SAMPLE_RATE / 512;
+    for (let y = 0; y < specH; y += 1) {
+      const hz = Math.exp(Math.log(top) - (Math.log(top) - Math.log(bottom)) * y / (specH - 1));
+      const bin = Math.min(E.BINS - 1, Math.round(hz / binHz));
+      for (let x = 0; x < w; x += 1) {
+        const frame = Math.min(E.FRAMES - 1, Math.floor(x / w * E.FRAMES));
+        const colour = heat(1 + voice.spec[frame * E.BINS + bin] / 70), at = (y * w + x) * 4;
+        image.data[at] = colour[0]; image.data[at + 1] = colour[1]; image.data[at + 2] = colour[2]; image.data[at + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, specTop);
+    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = (10 * dpr) + "px monospace";
+    [[100, "100"], [1000, "1k"], [10000, "10k"]].forEach(([hz, text]) => {
+      const y = specTop + (Math.log(top) - Math.log(hz)) / (Math.log(top) - Math.log(bottom)) * (specH - 1);
+      ctx.fillText(text, 4, y - 2);
+    });
+    if (playhead !== undefined && playhead >= 0 && playhead <= 1) { ctx.fillStyle = "rgba(90,169,255,0.9)"; ctx.fillRect(Math.round(playhead * w), 0, Math.max(1, dpr), h); }
+    const l = voice.levels;
+    $("m-peak").textContent = l.peak.toFixed(1) + " dBFS";
+    $("m-rms").textContent = l.rms.toFixed(1) + " dBFS";
+    $("m-len").textContent = Math.round(E.LENGTH / E.SAMPLE_RATE * 1000) + " ms window";
+    $("m-seed").textContent = String(voice.seed);
+  }
+  let renderPending = false;
+  function scheduleRender() {
+    if (renderPending) return;
+    renderPending = true;
+    requestAnimationFrame(() => { renderPending = false; renderVoice(current()); draw(); });
+  }
+  function animatePlay() {
+    const started = performance.now(), duration = E.LENGTH / E.SAMPLE_RATE * 1000;
+    const tick = (now) => { const p = (now - started) / duration; draw(p); if (p < 1) requestAnimationFrame(tick); else draw(); };
+    requestAnimationFrame(tick);
+  }
+  function audition() { play(current(), 0, GAINS[state.family]); animatePlay(); }
+
+  /* ---------- actions ---------- */
+  function showFamily(index) {
+    state.family = index;
+    document.querySelectorAll(".tabs button").forEach((button) => button.setAttribute("aria-selected", String(+button.dataset.family === index)));
+    buildSliders(); draw();
+  }
+  document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => { showFamily(+button.dataset.family); audition(); }));
+  scope.addEventListener("click", audition);
+  $("play").addEventListener("click", audition);
+  $("invent").addEventListener("click", () => {
+    const seed = (Math.random() * 4294967295) >>> 0, voice = makeVoice(state.family, seed);
+    state.voices[state.family] = voice; renderVoice(voice); buildSliders(); draw(); audition();
+  });
+
+  let toastTimer = null;
+  function toast(text) { const el = $("toast"); el.textContent = text; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600); }
+
+  const STORE_KEY = "atlas-sound-machine-kept-v1";
+  function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.kept)); } catch (e) { /* storage may be unavailable */ } }
+  function restore() {
+    try { const raw = localStorage.getItem(STORE_KEY); if (raw) state.kept = JSON.parse(raw).filter((k) => k && k.code && k.code.length === Z); } catch (e) { state.kept = []; }
+  }
+  function keptVoice(item) { const voice = { family: item.family, seed: item.seed, code: Float64Array.from(item.code), audio: null, buffer: null, spec: null, levels: null }; renderVoice(voice); return voice; }
+  function nameFor(family) { const n = state.kept.filter((k) => k.family === family).length + 1; return FAMILIES[family] + "-" + String(n).padStart(2, "0"); }
+  function drawKept() {
+    const host = $("kept"); host.textContent = "";
+    if (!state.kept.length) { const p = document.createElement("span"); p.className = "empty"; p.textContent = "Nothing kept yet. Press Keep on a sound you like."; host.appendChild(p); return; }
+    state.kept.forEach((item, position) => {
+      const chip = document.createElement("span"); chip.className = "chip " + FAMILIES[item.family];
+      const load = document.createElement("button"); load.type = "button"; load.textContent = item.name; load.setAttribute("aria-label", "Load " + item.name);
+      load.addEventListener("click", () => { state.voices[item.family] = keptVoice(item); showFamily(item.family); audition(); });
+      const del = document.createElement("button"); del.type = "button"; del.textContent = "x"; del.setAttribute("aria-label", "Remove " + item.name);
+      del.addEventListener("click", () => { state.kept.splice(position, 1); persist(); drawKept(); });
+      chip.append(load, del); host.appendChild(chip);
+    });
+  }
+  $("keep").addEventListener("click", () => {
+    const voice = current();
+    state.kept.push({ family: voice.family, seed: voice.seed, code: Array.from(voice.code, (v) => +v.toFixed(5)), name: nameFor(voice.family) });
+    persist(); drawKept(); toast("Kept as " + state.kept[state.kept.length - 1].name);
+  });
+  $("clearkit").addEventListener("click", () => { state.kept = []; persist(); drawKept(); });
+
+  async function saveFile(filename, bytes, mime) {
+    let store = null;
+    try { store = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { store = null; }
+    if (store) {
+      try { await store.save({ filename, data: bytes }); toast("Saved " + filename); }
+      catch (e) { toast(e && e.code === "declined" ? "Not saved" : "Could not save here (" + ((e && e.code) || "error") + ")"); }
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([bytes], { type: mime })); link.download = filename; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+  }
+  async function viaStore() { try { return !!(window.claude && window.claude.use && await window.claude.use("downloads")); } catch (e) { return false; } }
+  $("save1").addEventListener("click", async () => {
+    const voice = current(), name = nameFor(voice.family) + "-seed" + voice.seed;
+    const wav = E.wavBytes(voice.audio, 24);
+    // the preview only lets zip, not wav, leave the page; a normal browser gets the WAV itself
+    if (await viaStore()) await saveFile(name + ".zip", E.zipBytes([{ name: name + ".wav", data: wav }]), "application/zip");
+    else await saveFile(name + ".wav", wav, "audio/wav");
+  });
+  $("savekit").addEventListener("click", async () => {
+    if (!state.kept.length) { toast("Keep some sounds first"); return; }
+    const files = state.kept.map((item) => ({ name: item.name + ".wav", data: E.wavBytes(keptVoice(item).audio, 24) }));
+    await saveFile("atlas-sound-machine-kit.zip", E.zipBytes(files), "application/zip");
+  });
+
+  /* ---------- beat grid ---------- */
+  function buildGrid() {
+    const host = $("grid"); host.textContent = "";
+    FAMILIES.forEach((name, row) => {
+      const label = document.createElement("span"); label.className = "name"; label.textContent = name; host.appendChild(label);
+      for (let step = 0; step < 16; step += 1) {
+        const cell = document.createElement("button"); cell.type = "button"; cell.className = "cell"; cell.dataset.row = row; cell.dataset.step = step;
+        cell.setAttribute("aria-label", name + " step " + (step + 1)); cell.setAttribute("aria-pressed", String(grid[row][step]));
+        cell.addEventListener("click", () => { grid[row][step] = !grid[row][step]; cell.setAttribute("aria-pressed", String(grid[row][step])); });
+        host.appendChild(cell);
+      }
+    });
+  }
+  function setPattern(name) {
+    for (let row = 0; row < 3; row += 1) for (let step = 0; step < 16; step += 1) grid[row][step] = name === "clear" ? false : !!PATTERNS[name][row][step];
+    buildGrid();
+  }
+  document.querySelectorAll("[data-pattern]").forEach((b) => b.addEventListener("click", () => setPattern(b.dataset.pattern)));
+  $("bpm").addEventListener("input", () => { $("bpm-out").textContent = $("bpm").value; });
+  $("swing").addEventListener("input", () => { $("swing-out").textContent = $("swing").value + "%"; });
+  function markStep(step) {
+    document.querySelectorAll("#grid .cell").forEach((cell) => cell.classList.toggle("now", +cell.dataset.step === step));
+  }
+  function scheduler() {
+    const ctx = state.ctx, sixteenth = 60 / +$("bpm").value / 4;
+    while (state.nextTime < ctx.currentTime + 0.12) {
+      const step = state.step, swing = (+$("swing").value / 100) * sixteenth * 0.5;
+      const at = state.nextTime + (step % 2 === 1 ? swing : 0);
+      for (let row = 0; row < 3; row += 1) if (grid[row][step]) play(state.voices[row], at, GAINS[row]);
+      const delay = Math.max(0, (at - ctx.currentTime) * 1000);
+      setTimeout(() => { if (state.playing) markStep(step); }, delay);
+      state.nextTime += sixteenth; state.step = (step + 1) % 16;
+    }
+  }
+  $("beatplay").addEventListener("click", () => {
+    if (state.playing) { state.playing = false; clearInterval(state.timer); markStep(-1); $("beatplay").textContent = "Play beat"; return; }
+    const ctx = audioContext(); state.playing = true; state.step = 0; state.nextTime = ctx.currentTime + 0.06;
+    state.timer = setInterval(scheduler, 25); $("beatplay").textContent = "Stop beat";
+  });
+
+  /* ---------- go ---------- */
+  restore();
+  setPattern("boom");
+  drawKept();
+  buildSliders();
+  draw();
+  window.addEventListener("resize", () => draw());
+})();
+</script>
+</body>
+</html>

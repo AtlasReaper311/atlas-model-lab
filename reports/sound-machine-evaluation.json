@@ -1,0 +1,295 @@
+{
+  "sounds_per_family": 300,
+  "families": {
+    "kick": {
+      "levels": {
+        "peak_dbfs_min": -1.01,
+        "peak_dbfs_max": -1.01,
+        "loudness_dbfs_median": -13.2,
+        "loudness_dbfs_min": -20.4,
+        "dc_offset_max": 9e-05,
+        "start_sample_max": 0.7088,
+        "end_sample_max": 4e-06,
+        "clipped_samples": 0,
+        "not_a_number": 0,
+        "silent_sounds": 0
+      },
+      "made_by_network": {
+        "pitch": [
+          48.45,
+          59.216,
+          64.6,
+          73.347,
+          97.034
+        ],
+        "length": [
+          0.165,
+          0.215,
+          0.265,
+          0.325,
+          0.406
+        ],
+        "brightness": [
+          60.277,
+          72.286,
+          82.103,
+          95.387,
+          129.352
+        ],
+        "body": [
+          -0.211,
+          -0.103,
+          -0.057,
+          -0.034,
+          -0.018
+        ],
+        "snap": [
+          -19.492,
+          -16.224,
+          -14.261,
+          -12.138,
+          -9.885
+        ]
+      },
+      "fresh_code_made_drums": {
+        "pitch": [
+          48.315,
+          53.833,
+          61.908,
+          69.983,
+          86.133
+        ],
+        "length": [
+          0.114,
+          0.169,
+          0.249,
+          0.349,
+          0.416
+        ],
+        "brightness": [
+          54.239,
+          68.148,
+          84.329,
+          106.439,
+          141.261
+        ],
+        "body": [
+          -0.842,
+          -0.406,
+          -0.177,
+          -0.083,
+          -0.023
+        ],
+        "snap": [
+          -15.907,
+          -14.129,
+          -12.3,
+          -10.78,
+          -8.866
+        ]
+      },
+      "sliding_between_codes": {
+        "largest_loudness_step_db": 1.84,
+        "largest_brightness_step_octaves": 0.47
+      }
+    },
+    "snare": {
+      "levels": {
+        "peak_dbfs_min": -1.01,
+        "peak_dbfs_max": -1.01,
+        "loudness_dbfs_median": -19.8,
+        "loudness_dbfs_min": -28.5,
+        "dc_offset_max": 7e-05,
+        "start_sample_max": 0.8162,
+        "end_sample_max": 4e-06,
+        "clipped_samples": 0,
+        "not_a_number": 0,
+        "silent_sounds": 0
+      },
+      "made_by_network": {
+        "pitch": [
+          145.349,
+          158.807,
+          185.724,
+          242.249,
+          269.165
+        ],
+        "length": [
+          0.062,
+          0.109,
+          0.163,
+          0.247,
+          0.355
+        ],
+        "brightness": [
+          510.39,
+          1022.787,
+          2370.122,
+          3867.004,
+          5881.888
+        ],
+        "body": [
+          -22.776,
+          -13.649,
+          -8.976,
+          -4.266,
+          -1.439
+        ],
+        "snap": [
+          -17.831,
+          -10.891,
+          -8.275,
+          -6.438,
+          -4.477
+        ]
+      },
+      "fresh_code_made_drums": {
+        "pitch": [
+          139.966,
+          179.668,
+          232.828,
+          350.587,
+          398.364
+        ],
+        "length": [
+          0.037,
+          0.106,
+          0.154,
+          0.201,
+          0.283
+        ],
+        "brightness": [
+          463.992,
+          896.981,
+          1628.056,
+          3423.849,
+          5991.659
+        ],
+        "body": [
+          -37.634,
+          -31.44,
+          -20.702,
+          -5.123,
+          -1.273
+        ],
+        "snap": [
+          -18.326,
+          -12.21,
+          -8.942,
+          -7.063,
+          -2.988
+        ]
+      },
+      "sliding_between_codes": {
+        "largest_loudness_step_db": 1.11,
+        "largest_brightness_step_octaves": 0.38
+      }
+    },
+    "hat": {
+      "levels": {
+        "peak_dbfs_min": -1.01,
+        "peak_dbfs_max": -1.01,
+        "loudness_dbfs_median": -23.6,
+        "loudness_dbfs_min": -29.7,
+        "dc_offset_max": 2e-05,
+        "start_sample_max": 0.8095,
+        "end_sample_max": 3e-06,
+        "clipped_samples": 0,
+        "not_a_number": 0,
+        "silent_sounds": 0
+      },
+      "made_by_network": {
+        "pitch": [
+          64.6,
+          145.349,
+          156.116,
+          161.499,
+          194.741
+        ],
+        "length": [
+          0.029,
+          0.046,
+          0.076,
+          0.153,
+          0.355
+        ],
+        "brightness": [
+          8897.676,
+          10483.936,
+          11184.222,
+          11723.097,
+          12392.34
+        ],
+        "body": [
+          -28.58,
+          -24.745,
+          -21.286,
+          -17.877,
+          -11.287
+        ],
+        "snap": [
+          -12.203,
+          -7.933,
+          -5.718,
+          -3.444,
+          -2.127
+        ]
+      },
+      "fresh_code_made_drums": {
+        "pitch": [
+          293.39,
+          344.531,
+          368.756,
+          390.289,
+          398.364
+        ],
+        "length": [
+          0.013,
+          0.028,
+          0.057,
+          0.205,
+          0.333
+        ],
+        "brightness": [
+          8784.298,
+          10013.68,
+          10933.955,
+          11699.974,
+          12910.358
+        ],
+        "body": [
+          -40.0,
+          -39.999,
+          -39.998,
+          -39.993,
+          -39.964
+        ],
+        "snap": [
+          -11.483,
+          -8.713,
+          -4.616,
+          -2.365,
+          -0.583
+        ]
+      },
+      "sliding_between_codes": {
+        "largest_loudness_step_db": 0.85,
+        "largest_brightness_step_octaves": 0.05
+      }
+    }
+  },
+  "quantiles": [
+    5,
+    25,
+    50,
+    75,
+    95
+  ],
+  "units": {
+    "pitch": "Hz (strongest partial below 400 Hz in the first 120 ms)",
+    "length": "seconds until 95% of the energy has played",
+    "brightness": "Hz (spectral centroid)",
+    "body": "dB share of energy below 200 Hz",
+    "snap": "dB share of energy in the first 8 ms"
+  }
+}
