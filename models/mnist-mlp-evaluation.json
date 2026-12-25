@@ -1,0 +1,314 @@
+{
+  "stage": 4,
+  "dataset": {
+    "name": "MNIST",
+    "source": "https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz",
+    "sha256": "731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1",
+    "licence": "MNIST, Yann LeCun and Corinna Cortes, CC BY-SA 3.0",
+    "train_images": 55000,
+    "validation_images": 5000,
+    "test_images": 10000,
+    "split": "seeded permutation of the 60,000 training images; test set untouched",
+    "preprocessing": "pixels/255 float64, row-major 784 features, v1"
+  },
+  "model": {
+    "layer_sizes": [
+      784,
+      128,
+      64,
+      10
+    ],
+    "activation": "relu",
+    "initialisation": "He normal, seed 2026",
+    "parameters": 109386,
+    "artifact": "mnist-mlp.npz",
+    "artifact_dtype": "float32"
+  },
+  "training": {
+    "optimiser": "mini-batch gradient descent, no momentum",
+    "learning_rate": 0.1,
+    "batch_size": 64,
+    "epochs": 20,
+    "steps": 17200,
+    "seed": 2026,
+    "elapsed_seconds": 28.1,
+    "early_stopping": false
+  },
+  "per_epoch": [
+    {
+      "epoch": 1,
+      "train_loss": 0.18803,
+      "train_accuracy": 0.94547,
+      "validation_loss": 0.21639,
+      "validation_accuracy": 0.9386
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.15319,
+      "train_accuracy": 0.95351,
+      "validation_loss": 0.19061,
+      "validation_accuracy": 0.94
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.09043,
+      "train_accuracy": 0.97227,
+      "validation_loss": 0.12931,
+      "validation_accuracy": 0.9596
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.07376,
+      "train_accuracy": 0.97818,
+      "validation_loss": 0.12371,
+      "validation_accuracy": 0.9626
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.06165,
+      "train_accuracy": 0.98136,
+      "validation_loss": 0.11437,
+      "validation_accuracy": 0.9638
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.05311,
+      "train_accuracy": 0.9844,
+      "validation_loss": 0.10432,
+      "validation_accuracy": 0.9672
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.04549,
+      "train_accuracy": 0.9874,
+      "validation_loss": 0.10737,
+      "validation_accuracy": 0.9694
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0394,
+      "train_accuracy": 0.988,
+      "validation_loss": 0.10535,
+      "validation_accuracy": 0.9692
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.05704,
+      "train_accuracy": 0.98091,
+      "validation_loss": 0.13365,
+      "validation_accuracy": 0.9626
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.02308,
+      "train_accuracy": 0.99418,
+      "validation_loss": 0.09392,
+      "validation_accuracy": 0.9744
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.02324,
+      "train_accuracy": 0.99291,
+      "validation_loss": 0.10682,
+      "validation_accuracy": 0.9702
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.01649,
+      "train_accuracy": 0.99604,
+      "validation_loss": 0.09443,
+      "validation_accuracy": 0.9732
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.01628,
+      "train_accuracy": 0.99607,
+      "validation_loss": 0.09579,
+      "validation_accuracy": 0.9724
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.01324,
+      "train_accuracy": 0.99682,
+      "validation_loss": 0.10121,
+      "validation_accuracy": 0.9744
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.01114,
+      "train_accuracy": 0.9978,
+      "validation_loss": 0.10513,
+      "validation_accuracy": 0.9726
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.00713,
+      "train_accuracy": 0.99902,
+      "validation_loss": 0.09865,
+      "validation_accuracy": 0.9746
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.0073,
+      "train_accuracy": 0.99896,
+      "validation_loss": 0.10069,
+      "validation_accuracy": 0.9748
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.00491,
+      "train_accuracy": 0.99956,
+      "validation_loss": 0.09647,
+      "validation_accuracy": 0.976
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.00397,
+      "train_accuracy": 0.99976,
+      "validation_loss": 0.10086,
+      "validation_accuracy": 0.9748
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.01393,
+      "train_accuracy": 0.99591,
+      "validation_loss": 0.1244,
+      "validation_accuracy": 0.971
+    }
+  ],
+  "final": {
+    "validation_loss": 0.1244,
+    "validation_accuracy": 0.971,
+    "test_loss": 0.09042,
+    "test_accuracy": 0.9747,
+    "test_errors": 253,
+    "note": "Validation guided every choice. The test set was evaluated once, after training."
+  },
+  "confusion_matrix": [
+    [
+      970,
+      0,
+      0,
+      1,
+      1,
+      2,
+      1,
+      0,
+      2,
+      3
+    ],
+    [
+      0,
+      1124,
+      0,
+      2,
+      0,
+      1,
+      3,
+      1,
+      3,
+      1
+    ],
+    [
+      5,
+      2,
+      1004,
+      5,
+      5,
+      0,
+      0,
+      3,
+      7,
+      1
+    ],
+    [
+      1,
+      0,
+      2,
+      990,
+      0,
+      3,
+      0,
+      0,
+      6,
+      8
+    ],
+    [
+      1,
+      0,
+      3,
+      0,
+      950,
+      0,
+      2,
+      0,
+      1,
+      25
+    ],
+    [
+      2,
+      0,
+      0,
+      9,
+      0,
+      872,
+      2,
+      0,
+      3,
+      4
+    ],
+    [
+      4,
+      3,
+      1,
+      1,
+      2,
+      5,
+      935,
+      0,
+      6,
+      1
+    ],
+    [
+      2,
+      5,
+      10,
+      6,
+      2,
+      0,
+      0,
+      956,
+      2,
+      45
+    ],
+    [
+      3,
+      0,
+      2,
+      2,
+      3,
+      4,
+      1,
+      2,
+      950,
+      7
+    ],
+    [
+      2,
+      2,
+      0,
+      2,
+      3,
+      1,
+      0,
+      1,
+      2,
+      996
+    ]
+  ],
+  "runtime": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+  }
+}
