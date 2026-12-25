@@ -21,22 +21,42 @@ import numpy.typing as npt
 from atlas_model_lab.dance import brain
 from atlas_model_lab.dance.score import Score, score_record
 from atlas_model_lab.dance.sim import rollout
-from atlas_model_lab.dance.tracks import Track, make_track, training_track
+from atlas_model_lab.dance.tracks import Track, corrupt, make_track, training_track
 
 FloatArray = npt.NDArray[np.float64]
 
 
 @dataclass
 class EvolutionConfig:
-    generations: int = 150
-    pairs: int = 48  # mutated brains per generation is twice this
-    tracks_per_generation: int = 3
+    generations: int = 250
+    pairs: int = 56  # mutated brains per generation is twice this
+    tracks_per_generation: int = 4
     sigma: float = 0.08
     learning_rate: float = 0.04
     weight_decay: float = 0.005
     seed: int = 2026
+    noisy_ears: float = 0.65  # share of training tracks heard through an imperfect listener
     deaf: bool = False
-    snapshot_at: tuple[int, ...] = (0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 48, 62, 80, 100, 125, 150)
+    snapshot_at: tuple[int, ...] = (
+        0,
+        1,
+        2,
+        3,
+        5,
+        8,
+        12,
+        18,
+        26,
+        36,
+        48,
+        62,
+        80,
+        100,
+        125,
+        150,
+        200,
+        250,
+    )
 
 
 @dataclass
@@ -109,7 +129,11 @@ def evolve(
         noise = rng.normal(size=(config.pairs, theta.size))
         noise = np.concatenate((noise, -noise))
         candidates = theta[None, :] + config.sigma * noise
-        record = rollout(candidates, tracks, deaf=config.deaf)
+        heard = [
+            corrupt(t, rng, float(rng.uniform(0.5, 1.5))) if rng.random() < config.noisy_ears else t
+            for t in tracks
+        ]
+        record = rollout(candidates, tracks, ear_tracks=heard, deaf=config.deaf)
         scores = score_record(record, tracks, candidates.shape[0])
         fitness = (
             np.array([s.fitness for s in scores]).reshape(candidates.shape[0], -1).mean(axis=1)

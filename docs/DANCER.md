@@ -2,7 +2,7 @@
 
 Status: **draft, experimental**. Source and recorded runs only. Nothing here is deployed or published.
 
-A small soft-body creature learns to keep time with drums. Its brain is a `25 -> 32 -> 24 -> 6` network built from this lab's own `Dense` and `ReLU` layers, with 1,774 numbers to learn. Nobody scripts a move. It is trained by evolution strategies in plain NumPy, because there is no way to backpropagate through the physics.
+A small soft-body creature learns to keep time with drums. Its brain is a `25 -> 48 -> 32 -> 6` network built from this lab's own `Dense` and `ReLU` layers, with 3,014 numbers to learn. Nobody scripts a move. It is trained by evolution strategies in plain NumPy, because there is no way to backpropagate through the physics.
 
 ## The pieces
 
@@ -14,7 +14,8 @@ A small soft-body creature learns to keep time with drums. Its brain is a `25 ->
 | `src/atlas_model_lab/dance/score.py` | How well it kept time, split into parts. |
 | `src/atlas_model_lab/dance/evolve.py` | Evolution strategies (Salimans et al., 2017), mirrored sampling, rank shaping, Adam. |
 | `scripts/train_dancer.py` | Trains a run. `--deaf` switches the ears off for the control. |
-| `scripts/build_dancer_page.py` | Records the saved brains dancing and writes the single-file preview page. |
+| `scripts/build_dancer_page.py` | Scores the saved brains and writes the single-file page with both engines embedded. |
+| `web/dancer/engine.js` | The creature in the browser: physics, ears and brain. |
 
 ## Ears
 
@@ -27,31 +28,46 @@ The ears take any `Track`. A track is JSON: `{"name", "bpm", "duration", "hits":
 * Kick: a hard foot landing (a stomp) close in time to the kick.
 * Snare: the head reaching the top of a nod.
 * Hat: the tail reaching the top of a flick.
+* Bounce: the whole body dipping close to a kick or snare.
 * Variety: how different its pose is from hit to hit, counted only if it also keeps the kick.
 * Staying up, standing a little tall, and not wandering off.
 
 For each drum there are two bell curves (width 55 ms). *Recall* asks how close a move is to each hit. *Precision* asks how close a hit is to each move. The score is recall times (0.1 + 0.9 precision), so stomping constantly does not pay.
 
-## Results (one run, seed 2026, 150 generations)
+## Results (seed 2026, 250 generations, brain 25 -> 48 -> 32 -> 6, 3,014 numbers)
 
-Twelve fresh songs per row, never used for training or progress checks. "Familiar style" is the four training drum patterns at tempos it never met. "New style" is a swung shuffle with an off-grid kick, which training never contained. Timing score is the kick part of the score, 0 to 100.
+Twelve fresh songs per column that no run trained on or was checked on. "Familiar style" is the training drum patterns at tempos it never met. "New style" is a swung shuffle with an off-grid kick, which training never contained. "As heard" gives the ears a hit list with the mistakes the hearing network makes (many hats missed, some snares missed, wobbly timing, a few invented hits); the score is always judged against the exact times. Timing score is the kick part of the score, 0 to 100.
 
 | | Familiar style | New style |
 | --- | --- | --- |
-| Untrained brains (40 of them) | 6 | 7 |
-| Same training, ears off | 23 | 23 |
-| Hearing creature | 46 | 45 |
+| Untrained brains (40 of them) | 7 | 7 |
+| Same training, ears off | 24 | 25 |
+| Hearing creature, exact times | 57 | 60 |
+| Hearing creature, as heard | 53 | 55 |
 
-The hearing creature stomps within 70 ms of 88 percent (familiar) and 91 percent (new) of kicks, about 36 to 43 ms off on average, with 2 to 3 extra stomps per bar. The ears-off creature "hits" 97 to 99 percent of kicks because it learned to stomp about 19 times per bar, which is why recall alone is not reported as a headline. Full numbers, by generation: `docs/dancer-results.json`.
+The hearing creature stomps within 70 ms of 88 to 94 percent of kicks with about one extra stomp per bar. The ears-off creature "hits" every kick because it learned to stomp about 27 times per bar, which is why recall alone is not a headline. Full numbers by generation: `docs/dancer-results.json`.
+
+On the film song, the hit list the hearing network found scores within a few points of the exact times (`docs/dancer-results.json`, and the "as the network heard it" button on the page).
 
 ## Honest limits
 
-* One training run and one seed. No confidence intervals. The gap to the ears-off control is large, but the exact numbers would move on another seed.
-* A timing score of 45 out of 100 is a creature that keeps time most of the time, not a perfect dancer. Its snare and hat moves are weaker than its stomps.
-* The "new style" is one family of pattern (a shuffle at 12 tempos). It does not show that the creature copes with any music.
-* It needs one pattern-length of listening (about 2 seconds) before it can anticipate. It reacts badly to songs that change pattern constantly.
-* The drums are synthetic. Real audio is not tested here.
-* The first version of the ears used the gap between the last two hits. It scored well on familiar songs and badly on the shuffle (13 against 35 for the ears-off creature). The pattern-repeat ears above replaced it. That earlier run is not kept.
+* **Seed luck is large.** A second run with another seed (`models/dancer/ears-seed7`) scored 38 and 43 on the same fresh songs with exact ears, and 37 and 37 as heard. The seed 2026 run is the better of two, and the page shows it. Two runs are not enough for error bars.
+* Snare nods and tail flicks are weak (about 15 to 20 out of 100 on the kick-style score). The creature is a good stomper and a modest dancer. Whole-body bounce is partly there (15 to 33).
+* The "new style" is one pattern family. It does not show that the creature copes with any music.
+* It needs one pattern-length of listening (about 2 seconds) before it can anticipate. Songs with no steady drum pattern give it little to follow.
+* Real songs are harder than the synthetic drums the hearing network trained on. On a full mix the list will miss and invent hits.
+* Earlier history: the first ears used the gap between the last two hits and failed on the shuffle (13 against 35 for the ears-off creature). The pattern-repeat ears replaced them, and training then added heard-style mistakes and a bounce reward.
+
+## Your own song, in the browser
+
+`web/dancer/index.html` is one file. Drop in an audio file and a Web Worker (a plain script in the page) does three things: it turns the sound into a 32-band picture and finds onsets with the hearing network (the engine from `web/hearing/`, vendored here as `hearing-engine.js`), then it plays the whole song ahead of time with the creature's physics, ears and brain in `engine.js`, and the page replays the frames in time with the audio. The file never leaves the browser. `web/dancer/test/engine.test.cjs` checks the browser creature against recorded NumPy frames (largest difference about 5e-7 m over 8 s).
+
+To swap in a newer hearing model, rebuild with `--hearing-model path/to/hearing-mlp.npz` (npz with `weights_0..2`, `bias_0..2`):
+
+```bash
+python scripts/build_dancer_page.py --ears models/dancer/ears --deaf models/dancer/ears-off \
+  --hearing-model hearing-mlp.npz --heard hits.json --truth truth.json
+```
 
 ## Reproduce
 
@@ -59,20 +75,6 @@ The hearing creature stomps within 70 ms of 88 percent (familiar) and 91 percent
 python -m pip install -e '.[dev]'
 PYTHONPATH=src python scripts/train_dancer.py --out runs/ears
 PYTHONPATH=src python scripts/train_dancer.py --out runs/ears-off --deaf
-python scripts/build_dancer_page.py --ears runs/ears --deaf runs/ears-off
 ```
 
-Each run takes about 11 minutes on four CPU cores. The saved brains are in `models/dancer/`. `python examples/05_dancing_creature.py` loads them and prints a score.
-
-## Dancing to what the hearing network heard
-
-The film stand-in song (60 s, 120 BPM) was run through the hearing network (PR 21) and the resulting hit list was fed to the creature as its ears. Scored against the exact generator times, kick part of the score, 0 to 100, over the 40 s of drums:
-
-| Ears given | Hearing creature | Ears-off creature |
-| --- | --- | --- |
-| Exact times | 69 | 26 |
-| Times the network heard | 61 | 27 |
-
-With the heard list the creature still lands within 70 ms of 95 percent of the true kicks, with 1.4 extra stomps per bar against 0.5 with exact times. One song, one run. `scripts/build_dancer_page.py --heard ... --truth ...` adds this track to the page.
-
-Choosing your own track in the page is not done: the page replays recorded runs, so a new song needs the physics and the brain ported to JavaScript.
+Each run takes about 22 minutes on four CPU cores when three run at once. The saved brains are in `models/dancer/`. `python examples/05_dancing_creature.py` loads them and prints a score.

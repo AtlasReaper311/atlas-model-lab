@@ -13,8 +13,8 @@ from atlas_model_lab.dance.evolve import EvolutionConfig, evolve, save
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--generations", type=int, default=150)
-    parser.add_argument("--pairs", type=int, default=48)
+    parser.add_argument("--generations", type=int, default=250)
+    parser.add_argument("--pairs", type=int, default=56)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--deaf", action="store_true", help="train a creature with its ears off")
     args = parser.parse_args()

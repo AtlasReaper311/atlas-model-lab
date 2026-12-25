@@ -62,6 +62,7 @@ def rollout(
     vectors: FloatArray,
     tracks: list[Track],
     *,
+    ear_tracks: list[Track] | None = None,
     deaf: bool = False,
     keep_frames: bool = False,
 ) -> Record:
@@ -70,7 +71,7 @@ def rollout(
     brains, track_count = vectors.shape[0], len(tracks)
     batch = brains * track_count
     per_run = np.repeat(vectors, track_count, axis=0)
-    ears = Ears(tracks, deaf=deaf, steps=int(min(t.duration for t in tracks) * 30))
+    ears = Ears(ear_tracks or tracks, deaf=deaf, steps=int(min(t.duration for t in tracks) * 30))
     duration = min(t.duration for t in tracks)
     policy_steps = int(duration / (physics.SUBSTEP * physics.POLICY_EVERY))
     physics_steps = policy_steps * physics.POLICY_EVERY

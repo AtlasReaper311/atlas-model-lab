@@ -16,7 +16,7 @@ from atlas_model_lab.layers import Dense, ReLU
 
 FloatArray = npt.NDArray[np.float64]
 
-SIZES = (25, 32, 24, 6)
+SIZES = (25, 48, 32, 6)
 
 
 def parameter_count(sizes: tuple[int, ...] = SIZES) -> int:

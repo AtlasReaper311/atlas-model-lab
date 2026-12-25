@@ -62,10 +62,23 @@ PATTERNS: dict[str, dict[str, tuple[int, ...]]] = {
     "half-time": {"kick": (0, 10), "snare": (8,), "hat": (0, 2, 4, 6, 8, 10, 12, 14)},
     "breakbeat": {"kick": (0, 6, 10), "snare": (4, 12), "hat": (0, 2, 4, 6, 8, 10, 12, 14)},
     "offbeat": {"kick": (0, 8), "snare": (4, 12), "hat": (2, 6, 10, 14)},
+    "house": {"kick": (0, 4, 8, 12), "snare": (4, 12), "hat": (2, 6, 10, 14, 15)},
+    "dnb": {"kick": (0, 10), "snare": (4, 12), "hat": (0, 2, 4, 6, 8, 10, 12, 14)},
+    "trap": {"kick": (0, 7, 10), "snare": (8,), "hat": (0, 2, 4, 6, 8, 10, 12, 13, 14, 15)},
+    "sparse": {"kick": (0, 8), "snare": (12,), "hat": (4,)},
     # Never used for training: a swung shuffle with a kick that lands off the grid.
     "shuffle": {"kick": (0, 7, 10), "snare": (4, 12), "hat": (0, 3, 4, 7, 8, 11, 12, 15)},
 }
-TRAINING_PATTERNS = ("four-floor", "half-time", "breakbeat", "offbeat")
+TRAINING_PATTERNS = (
+    "four-floor",
+    "half-time",
+    "breakbeat",
+    "offbeat",
+    "house",
+    "dnb",
+    "trap",
+    "sparse",
+)
 TRAINING_TEMPOS = (92.0, 100.0, 110.0, 120.0, 128.0, 138.0)
 HELD_OUT_TEMPOS = (104.0, 117.0, 133.0)
 
@@ -97,11 +110,32 @@ def make_track(
     return Track(name or f"{pattern} {bpm:g} bpm", bpm, duration, hits)
 
 
+def corrupt(track: Track, rng: np.random.Generator, level: float = 1.0) -> Track:
+    """Make a track sound like a hit list from an imperfect listener.
+
+    Quiet hats are often missed, snares sometimes are, timing wobbles by a few
+    milliseconds and a few hits are invented. ``level`` 1 is roughly the mistakes the
+    hearing network makes on a full song.
+    """
+
+    drop = {"kick": 0.03, "snare": 0.12, "hat": 0.4}
+    hits: dict[str, FloatArray] = {}
+    for kind in KINDS:
+        times = track.times(kind)
+        keep = rng.random(times.size) > drop[kind] * level
+        kept = times[keep] + rng.normal(0.0, 0.012 * level, int(keep.sum()))
+        spurious = rng.uniform(
+            0.5, track.duration, int(rng.poisson(0.04 * level * max(times.size, 1)))
+        )
+        hits[kind] = np.sort(np.clip(np.concatenate((kept, spurious)), 0.0, track.duration))
+    return Track(track.name + " (as heard)", track.bpm, track.duration, hits)
+
+
 def training_track(rng: np.random.Generator, duration: float = 14.0) -> Track:
     """Draw a random training track with a tempo and pattern from the training lists."""
 
     pattern = TRAINING_PATTERNS[int(rng.integers(len(TRAINING_PATTERNS)))]
-    bpm = float(TRAINING_TEMPOS[int(rng.integers(len(TRAINING_TEMPOS)))])
+    bpm = float(rng.uniform(84.0, 160.0))
     return make_track(pattern, bpm, duration, lead_in=float(rng.uniform(1.0, 2.5)))
 
 

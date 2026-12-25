@@ -10,6 +10,7 @@ from atlas_model_lab.dance.tracks import (
     EAR_FEATURES,
     Ears,
     Track,
+    corrupt,
     make_track,
     standin_track,
     track_from_json,
@@ -148,3 +149,26 @@ def test_evolution_runs_and_keeps_snapshots() -> None:
     assert set(result.snapshots) == {0, 2}
     assert result.snapshots[0].shape == (brain.parameter_count(),)
     assert not np.array_equal(result.snapshots[0], result.snapshots[2])
+
+
+def test_corrupt_misses_and_invents_but_stays_sorted() -> None:
+    track = make_track("breakbeat", 120.0, duration=30.0)
+    heard = corrupt(track, np.random.default_rng(1), level=1.0)
+    for kind in ("kick", "snare", "hat"):
+        times = heard.times(kind)
+        assert np.all(np.diff(times) >= 0)
+        assert times.size > 0
+    assert heard.times("hat").size < track.times("hat").size * 1.1
+    clean = corrupt(track, np.random.default_rng(1), level=0.0)
+    assert np.allclose(clean.times("kick"), track.times("kick"))
+
+
+def test_rollout_can_give_the_ears_a_different_track() -> None:
+    truth = make_track("four-floor", 120.0, duration=4.0)
+    silent = Track(
+        "silent", 120.0, 4.0, {"kick": np.zeros(0), "snare": np.zeros(0), "hat": np.zeros(0)}
+    )
+    vector = brain.init_vector(np.random.default_rng(2))[None, :]
+    a = rollout(vector, [truth])
+    b = rollout(vector, [truth], ear_tracks=[silent])
+    assert not np.array_equal(a.activation, b.activation)

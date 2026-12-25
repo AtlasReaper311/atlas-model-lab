@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the single-file preview page for the dancing creature from trained snapshots."""
+"""Build the single-file preview page: creature brains, hearing network and both engines."""
 
 from __future__ import annotations
 
@@ -10,24 +10,40 @@ from pathlib import Path
 
 import numpy as np
 
-from atlas_model_lab.dance import brain, physics
+from atlas_model_lab.dance import brain
 from atlas_model_lab.dance.report import (
+    as_heard,
     evaluate_group,
     fresh_tracks,
     random_baseline,
     summarise,
 )
-from atlas_model_lab.dance.score import Score, score_record
-from atlas_model_lab.dance.sim import rollout
+from atlas_model_lab.dance.score import Score
 from atlas_model_lab.dance.tracks import Track, make_track, standin_track
 
 DEMO_SECONDS = 16.0
 HOW = (
-    "How it learns: each generation tries 96 slightly mutated copies of the brain on fresh "
-    "random songs, scores each on stomping the kick, nodding on the snare, flicking its tail on "
-    "the hat, staying upright and varying its moves, then nudges the brain toward the copies "
-    "that did better. The brain is the lab's own Dense and ReLU layers. Nobody scripts a move."
+    "How it learns: each generation tries 112 slightly mutated copies of the brain on fresh "
+    "random songs, some of them heard through a listener that misses and invents hits. It "
+    "scores each on stomping the kick, nodding on the snare, flicking its tail on the hat, "
+    "bouncing on the beat, staying upright and varying its moves, then nudges the brain toward "
+    "the copies that did better. The brain is the lab's own Dense and ReLU layers. Nobody "
+    "scripts a move."
 )
+EXPLAIN = (
+    "<b>How these numbers were made.</b> Twelve songs per style that no run ever trained on "
+    'or was checked on. "Familiar style" uses drum patterns it practised, at tempos it never '
+    'met. "New style" is a swung shuffle, which was never in training. "As heard" means the '
+    "creature was given a hit list with the kinds of mistakes the hearing network makes: "
+    "missed hats, a few missed snares, wobbly timing, a few invented hits. The score is always "
+    "judged against the exact times. Timing score is how well its stomps match the kicks and "
+    "how few extra stomps it makes (100 is perfect). Hit rate alone would be easy to cheat by "
+    "stomping constantly, which is why extra stomps are counted too."
+)
+
+
+def b64(array: np.ndarray, dtype: str) -> str:
+    return base64.b64encode(np.ascontiguousarray(array.astype(dtype)).tobytes()).decode("ascii")
 
 
 def load_snapshots(path: Path) -> tuple[list[int], np.ndarray]:
@@ -36,21 +52,25 @@ def load_snapshots(path: Path) -> tuple[list[int], np.ndarray]:
     return [int(n.split("_")[1]) for n in names], np.stack([data[n] for n in names])
 
 
-def load_window(hits: dict[str, list[float]]) -> Track:
-    """Cut seconds 2 to 18 of the film song, so its first kick lands at 2 s like the others."""
+def hearing_block(path: Path) -> str:
+    """Weights in the order the browser engine reads: w0, b0, w1, b1, w2, b2 as float32."""
+
+    data = np.load(path)
+    parts = []
+    for layer in range(3):
+        parts.append(data[f"weights_{layer}"].astype("<f4").reshape(-1))
+        parts.append(data[f"bias_{layer}"].astype("<f4").reshape(-1))
+    return base64.b64encode(np.concatenate(parts).tobytes()).decode("ascii")
+
+
+def window(hits: dict[str, list[float]], name: str) -> Track:
+    """Seconds 2 to 18 of a long song, moved so the drums start at 2 s."""
 
     cut = {
         k: np.array(sorted(t - 2.0 for t in v if 2.0 <= t < 2.0 + DEMO_SECONDS), dtype=np.float64)
         for k, v in hits.items()
     }
-    return Track("film hits", 120.0, DEMO_SECONDS, cut)
-
-
-def encode(frames: np.ndarray) -> str:
-    """Frames (steps, points, 2) in metres to little-endian int16 millimetres, base64."""
-
-    sub = np.clip(np.round(frames[::2] * 1000.0), -32000, 32000).astype("<i2")
-    return base64.b64encode(sub.tobytes()).decode("ascii")
+    return Track(name, 120.0, DEMO_SECONDS, cut)
 
 
 def stats_of(score: Score) -> dict[str, float]:
@@ -63,174 +83,143 @@ def stats_of(score: Score) -> dict[str, float]:
     }
 
 
-def strike_times(record_strikes: np.ndarray, column: int, dt: float) -> list[float]:
-    return [round(float(i) * dt, 3) for i in np.nonzero(record_strikes[:, column])[0]]
-
-
-def pct(value: float) -> str:
-    return f"{value * 100:.0f}"
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ears", type=Path, required=True, help="folder with snapshots.npz")
     parser.add_argument("--deaf", type=Path, required=True, help="folder with snapshots.npz")
-    parser.add_argument("--heard", help="hit list JSON from the hearing network")
-    parser.add_argument("--truth", help="true hit times JSON logged by the film generator")
+    parser.add_argument("--hearing-model", type=Path, required=True, help="hearing-mlp.npz")
+    parser.add_argument("--heard", type=Path, help="hit list from the hearing network")
+    parser.add_argument("--truth", type=Path, help="exact hit times logged by the generator")
     parser.add_argument("--template", type=Path, default=Path("web/dancer/template.html"))
     parser.add_argument("--out", type=Path, default=Path("web/dancer/index.html"))
     parser.add_argument("--results", type=Path, default=Path("docs/dancer-results.json"))
     args = parser.parse_args()
 
     gens, vectors = load_snapshots(args.ears / "snapshots.npz")
-    deaf_gens, deaf_vectors = load_snapshots(args.deaf / "snapshots.npz")
+    _, deaf_vectors = load_snapshots(args.deaf / "snapshots.npz")
     final_deaf = deaf_vectors[-1:]
 
+    # Demo songs: (id, label, exact track, track given to the ears, style group)
+    demo: list[tuple[str, str, Track, Track, str]] = []
     film = standin_track(duration=DEMO_SECONDS)
-    never = make_track("shuffle", 117.0, DEMO_SECONDS, lead_in=2.0, name="shuffle 117 bpm")
-    demo: list[tuple[str, str, Track, str]] = [
-        ("film", "The film song, 120 BPM", film, "familiar style"),
-        ("new", "A song it never heard", never, "new style"),
-    ]
-    # The film song as the hearing network heard it, scored against the true times.
-    heard_path = Path(args.heard) if args.heard else None
-    scoring: dict[int, Track] = {}
-    if heard_path and args.truth:
-        heard = load_window(json.loads(heard_path.read_text())["hits"])
-        truth_raw = json.loads(Path(args.truth).read_text())["hits"]
-        truth = load_window(
-            {k: [e["t"] for e in truth_raw if e["drum"] == k] for k in ("kick", "snare", "hat")}
+    if args.heard and args.truth:
+        truth_raw = json.loads(args.truth.read_text())["hits"]
+        film = window(
+            {k: [e["t"] for e in truth_raw if e["drum"] == k] for k in ("kick", "snare", "hat")},
+            "film",
         )
-        demo.append(("heard", "The film song, as the network heard it", heard, "familiar style"))
-        scoring[len(demo) - 1] = truth
-    tracks = [d[2] for d in demo]
+        heard = window(json.loads(args.heard.read_text())["hits"], "film heard")
+        demo.append(("film", "The film song, 120 BPM", film, film, "familiar style"))
+        demo.append(
+            ("heard", "The film song, as the network heard it", film, heard, "familiar style")
+        )
+    else:
+        demo.append(("film", "The film song, 120 BPM", film, film, "familiar style"))
+    never = make_track("shuffle", 117.0, DEMO_SECONDS, lead_in=2.0, name="shuffle 117 bpm")
+    demo.append(("new", "A song it never heard", never, never, "new style"))
 
-    # Recorded runs for the page.
-    runs: dict[str, dict[str, list[dict[str, object]]]] = {"ears": {}, "deaf": {}}
-    record = rollout(vectors, tracks, keep_frames=True)
-    scores = score_record(record, tracks, len(gens))
-    for j, truth_track in scoring.items():
-        against_truth = score_record(record, [truth_track] * len(tracks), len(gens))
-        for i in range(len(gens)):
-            scores[i * len(tracks) + j] = against_truth[i * len(tracks) + j]
-    assert record.frames is not None
-    for j, (tid, _, _, _) in enumerate(demo):
-        runs["ears"][tid] = []
-        for i in range(len(gens)):
-            column = i * len(tracks) + j
-            runs["ears"][tid].append(
-                {
-                    "frames": encode(record.frames[:, column]),
-                    "strikes": strike_times(record.strikes, column, record.dt),
-                    "stats": stats_of(scores[column]),
-                }
-            )
-    record_d = rollout(final_deaf, tracks, deaf=True, keep_frames=True)
-    scores_d = score_record(record_d, tracks, 1)
-    for j, truth_track in scoring.items():
-        scores_d[j] = score_record(record_d, [truth_track] * len(tracks), 1)[j]
-    assert record_d.frames is not None
-    for j, (tid, _, _, _) in enumerate(demo):
-        runs["deaf"][tid] = [
-            {
-                "frames": encode(record_d.frames[:, j]),
-                "strikes": strike_times(record_d.strikes, j, record_d.dt),
-                "stats": stats_of(scores_d[j]),
-            }
-        ]
+    truth_tracks = [d[2] for d in demo]
+    ear_tracks = [d[3] for d in demo]
+    stats: dict[str, list[dict[str, float]]] = {d[0]: [] for d in demo}
+    for i in range(len(gens)):
+        scores = evaluate_group(vectors[i : i + 1], truth_tracks, False, ear_tracks)
+        for d, s in zip(demo, scores, strict=True):
+            stats[d[0]].append(stats_of(s))
+    deaf_scores = evaluate_group(final_deaf, truth_tracks, True, ear_tracks)
+    deaf_stats = {d[0]: stats_of(s) for d, s in zip(demo, deaf_scores, strict=True)}
 
-    # Honest numbers on fresh tracks.
     fresh = fresh_tracks()
     curve: dict[str, dict[str, object]] = {}
     rows: list[dict[str, object]] = []
     results: dict[str, object] = {"generations": gens}
-    for tid, _, _, group in demo:
-        tset = fresh[group]
+    for group, tset in fresh.items():
+        heard_set = as_heard(tset)
         per_gen = [
-            summarise(evaluate_group(vectors[i : i + 1], tset, deaf=False))
-            for i in range(len(gens))
+            summarise(evaluate_group(vectors[i : i + 1], tset, False)) for i in range(len(gens))
         ]
-        deaf_sum = summarise(evaluate_group(final_deaf, tset, deaf=True))
+        final_exact = per_gen[-1]
+        final_heard = summarise(evaluate_group(vectors[-1:], tset, False, heard_set))
+        deaf_sum = summarise(evaluate_group(final_deaf, tset, True))
         random_sum = random_baseline(40, tset)
-        curve[tid] = {
+        curve[group] = {
             "ears": [round(p["kick"], 4) for p in per_gen],
             "deaf": round(deaf_sum["kick"], 4),
             "random": round(random_sum["kick"], 4),
-            "curveLabel": group,
         }
-        final = per_gen[-1]
         results[group] = {
             "random_brains": random_sum,
             "ears_off_final": deaf_sum,
-            "hearing_final": final,
+            "hearing_final_exact_ears": final_exact,
+            "hearing_final_heard_ears": final_heard,
             "hearing_by_generation": per_gen,
         }
         for label, s, good in (
             (f"Untrained brains, {group}", random_sum, False),
             (f"Ears off, {group}", deaf_sum, False),
-            (f"Hearing creature, {group}", final, True),
+            (f"Hearing creature, exact times, {group}", final_exact, True),
+            (f"Hearing creature, as heard, {group}", final_heard, True),
         ):
             rows.append(
                 {
                     "label": label,
                     "score": round(s["kick"] * 100),
-                    "hit": pct(s["kick_hit_rate"]) + "%",
+                    "hit": f"{s['kick_hit_rate'] * 100:.0f}%",
                     "err": f"{s['kick_error_ms']:.0f}",
                     "stray": f"{s['stray_stomps_per_bar']:.1f}",
-                    "alive": pct(s["alive"]) + "%",
+                    "alive": f"{s['alive'] * 100:.0f}%",
                     "good": good,
                 }
             )
     args.results.parent.mkdir(parents=True, exist_ok=True)
     args.results.write_text(json.dumps(results, indent=1), encoding="utf-8")
 
-    fam = results["familiar style"]
-    new = results["new style"]
-    assert isinstance(fam, dict) and isinstance(new, dict)
-    text = (
-        "<b>How these numbers were made.</b> Twelve songs per row that no run ever trained or "
-        'was checked on. "Familiar style" uses the drum patterns it practised at tempos it '
-        'never met. "New style" is a swung shuffle, which was never in training at all. '
-        "Timing score is how well its stomps match the kicks and how few extra stomps it makes "
-        "(100 would be perfect). Kicks stomped on its own would be easy to cheat by stomping "
-        "constantly, which is why extra stomps are counted too."
-    )
     data = {
-        "version": 1,
-        "fps": 30,
+        "version": 2,
         "facts": (
-            f"NumPy only · {brain.parameter_count():,} numbers to learn · "
+            f"NumPy only · {brain.parameter_count():,} numbers in its brain · "
             f"evolution, no backpropagation · {gens[-1]} generations"
         ),
         "how": HOW,
-        "tracks": [
+        "sizes": list(brain.SIZES),
+        "songs": [
             {
-                "id": tid,
-                "label": label,
-                "bpm": tr.bpm,
-                "duration": tr.duration,
-                "hits": {k: [round(float(t), 3) for t in v] for k, v in tr.hits.items()},
-                "curveLabel": group,
+                "id": d[0],
+                "label": d[1],
+                "duration": d[3].duration,
+                "bpm": d[3].bpm,
+                "group": d[4],
+                "hits": {k: [round(float(t), 3) for t in v] for k, v in d[3].hits.items()},
             }
-            for tid, label, tr, group in demo
+            for d in demo
         ],
         "gens": gens,
-        "runs": runs,
+        "brains": [b64(v, "<f8") for v in vectors],
+        "deafBrain": b64(final_deaf[0], "<f8"),
+        "stats": stats,
+        "deafStats": deaf_stats,
         "curve": curve,
-        "summary": {"rows": rows, "text": text},
+        "hearing": "",
+        "summary": {"rows": rows, "text": EXPLAIN},
     }
-    html = args.template.read_text(encoding="utf-8").replace(
-        "/*__DATA__*/", json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    data["hearing"] = hearing_block(args.hearing_model)
+    here = args.template.parent
+    html = (
+        args.template.read_text(encoding="utf-8")
+        .replace("/*__HEARING_ENGINE__*/", (here / "hearing-engine.js").read_text(encoding="utf-8"))
+        .replace("/*__DANCER_ENGINE__*/", (here / "engine.js").read_text(encoding="utf-8"))
+        .replace("/*__DATA__*/", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
     )
     args.out.write_text(html, encoding="utf-8")
     print(f"wrote {args.out} ({len(html) / 1024:.0f} KB)")
-    for name, group in (("familiar", fam), ("new", new)):
+    for group in fresh:
+        g = results[group]
+        assert isinstance(g, dict)
         print(
-            f"{name}: random {group['random_brains']['kick']:.2f} "
-            f"deaf {group['ears_off_final']['kick']:.2f} "
-            f"hearing {group['hearing_final']['kick']:.2f}"
+            f"{group}: random {g['random_brains']['kick']:.2f} "
+            f"deaf {g['ears_off_final']['kick']:.2f} "
+            f"exact {g['hearing_final_exact_ears']['kick']:.2f} "
+            f"heard {g['hearing_final_heard_ears']['kick']:.2f}"
         )
-    _ = (deaf_gens, physics.POINTS)
     return 0
 
 

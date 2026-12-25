@@ -26,7 +26,7 @@ FloatArray = npt.NDArray[np.float64]
 
 SIGMA = 0.055  # seconds
 FIRST_SCORED = 1.0  # seconds; the music has not started before this
-WEIGHTS = {"kick": 0.5, "snare": 0.2, "hat": 0.08}
+WEIGHTS = {"kick": 0.42, "snare": 0.18, "hat": 0.08, "bounce": 0.12}
 PROMINENCE = 0.2
 HIT_WINDOW = 0.07  # a stomp this close to a kick counts as "on the beat" in the summary
 
@@ -37,6 +37,7 @@ class Score:
     kick: float
     snare: float
     hat: float
+    bounce: float
     variety: float
     alive: float
     drift: float
@@ -108,6 +109,7 @@ def score_record(record: Record, tracks: list[Track], brains: int) -> list[Score
     tall = np.clip((record.top_height - 0.30) / 0.25, 0.0, 1.0).mean(axis=0)
     head_peaks = peaks(record.activation[:, :, 4])
     tail_peaks = peaks(record.activation[:, :, 5])
+    dips = peaks(-record.top_height, prominence=0.05, lookback=8)
     scores: list[Score] = []
     for i in range(brains * track_count):
         track = tracks[i % track_count]
@@ -115,11 +117,15 @@ def score_record(record: Record, tracks: list[Track], brains: int) -> list[Score
             "kick": (np.nonzero(record.strikes[:, i])[0] * dt).astype(np.float64),
             "snare": (np.nonzero(head_peaks[:, i])[0] * policy_dt).astype(np.float64),
             "hat": (np.nonzero(tail_peaks[:, i])[0] * policy_dt).astype(np.float64),
+            "bounce": (np.nonzero(dips[:, i])[0] * dt).astype(np.float64),
         }
         parts: dict[str, float] = {}
         distance = np.zeros(0)
-        for kind in ("kick", "snare", "hat"):
-            hits = track.times(kind)
+        for kind in ("kick", "snare", "hat", "bounce"):
+            if kind == "bounce":
+                hits = np.sort(np.concatenate([track.times("kick"), track.times("snare")]))
+            else:
+                hits = track.times(kind)
             hits = hits[hits >= FIRST_SCORED]
             recall, precision, distances = match(events[kind], hits)
             parts[kind] = recall * (0.1 + 0.9 * precision)
@@ -149,6 +155,7 @@ def score_record(record: Record, tracks: list[Track], brains: int) -> list[Score
                 kick=parts["kick"],
                 snare=parts["snare"],
                 hat=parts["hat"],
+                bounce=parts["bounce"],
                 variety=variety,
                 alive=float(alive[i]),
                 drift=drift,

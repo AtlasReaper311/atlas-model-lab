@@ -10,7 +10,7 @@ import numpy.typing as npt
 from atlas_model_lab.dance import brain
 from atlas_model_lab.dance.score import Score, score_record
 from atlas_model_lab.dance.sim import rollout
-from atlas_model_lab.dance.tracks import Track, make_track
+from atlas_model_lab.dance.tracks import Track, corrupt, make_track
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -66,14 +66,30 @@ def summarise(scores: list[Score]) -> dict[str, float]:
     return out
 
 
-def evaluate_group(vectors: FloatArray, tracks: list[Track], deaf: bool) -> list[Score]:
-    record = rollout(vectors, tracks, deaf=deaf)
+def evaluate_group(
+    vectors: FloatArray,
+    tracks: list[Track],
+    deaf: bool,
+    ear_tracks: list[Track] | None = None,
+) -> list[Score]:
+    """Score brains on tracks. ``ear_tracks`` is what the ears are told, if not the truth."""
+
+    record = rollout(vectors, tracks, ear_tracks=ear_tracks, deaf=deaf)
     return score_record(record, tracks, vectors.shape[0])
 
 
-def random_baseline(count: int, tracks: list[Track], seed: int = 7) -> dict[str, float]:
+def as_heard(tracks: list[Track], seed: int = 11, level: float = 1.0) -> list[Track]:
+    """The same tracks seen through an imperfect listener (see ``tracks.corrupt``)."""
+
+    rng = np.random.default_rng(seed)
+    return [corrupt(t, rng, level) for t in tracks]
+
+
+def random_baseline(
+    count: int, tracks: list[Track], seed: int = 7, ear_tracks: list[Track] | None = None
+) -> dict[str, float]:
     """Average over ``count`` untrained brains. Their ears are on, but nothing was learned."""
 
     rng = np.random.default_rng(seed)
     vectors = np.stack([brain.init_vector(rng) for _ in range(count)])
-    return summarise(evaluate_group(vectors, tracks, deaf=False))
+    return summarise(evaluate_group(vectors, tracks, deaf=False, ear_tracks=ear_tracks))
