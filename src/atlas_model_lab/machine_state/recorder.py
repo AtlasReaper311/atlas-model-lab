@@ -20,6 +20,7 @@ import sys
 import time
 import urllib.request
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -52,6 +53,31 @@ def lower_priority() -> None:
             os.nice(10)
     except (OSError, AttributeError):
         pass
+
+
+OWN_WORK_PROCESSES = ("blender.exe", "ffmpeg.exe", "handbrakecli.exe", "unrealeditor.exe")
+
+
+def own_work_running() -> bool:
+    """True when a known render tool is running. Only this yes or no is kept, never a name."""
+
+    try:
+        out = subprocess.run(
+            ["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=5, check=False
+        ).stdout.lower()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(f'"{name}"' in out for name in OWN_WORK_PROCESSES)
+
+
+def in_marked_span(folder: Path, ts: float) -> bool:
+    """True when ``ts`` falls in a span listed in ``marks.json`` (``[[from_ts, to_ts], ...]``)."""
+
+    try:
+        spans = json.loads((folder / "marks.json").read_text(encoding="utf-8"))
+        return any(float(a) <= ts <= float(b) for a, b in spans)
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def read_gpu_extras(timeout_s: float = 3.0) -> dict[str, float | None]:
@@ -107,6 +133,9 @@ def record(
     interval_s: float = INTERVAL_S,
     fetch: Callable[[], Sample | None] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    stop_file: Path | None = None,
+    until_ts: float | None = None,
+    mark_own_work: bool = False,
 ) -> int:
     """Record for a fixed number of minutes. Returns how many readings were saved."""
 
@@ -121,9 +150,15 @@ def record(
     saved = 0
     last_ts = float("-inf")
     while time.monotonic() < deadline:
+        if stop_file is not None and stop_file.exists():
+            break
+        if until_ts is not None and time.time() >= until_ts:
+            break
         started = time.monotonic()
         sample = reader()
         if sample is not None and sample.ts > last_ts:
+            if in_marked_span(folder, sample.ts) or (mark_own_work and own_work_running()):
+                sample = replace(sample, excluded=True)
             append_sample(folder, sample)
             last_ts = sample.ts
             saved += 1

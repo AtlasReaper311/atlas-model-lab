@@ -74,6 +74,8 @@ def window_features(samples: Sequence[Sample], window: int = WINDOW) -> Windows:
             block_states = states_all[first : last + 1]
             if len(set(block_states)) != 1:
                 continue
+            if any(samples[i].excluded for i in range(first, last + 1)):
+                continue  # our own render or training was running; not normal to learn
             if block_states[0] == "idle" and any(
                 samples[i].gpu_util_pct >= GAMING_GPU_PCT for i in range(first, last + 1)
             ):

@@ -48,6 +48,9 @@ class Sample:
     gpu_power_w: float | None = None
     gpu_fan_pct: float | None = None
     gpu_clock_mhz: float | None = None
+    # True while our own heavy work (a render, a training run) was running. Such readings are
+    # kept but never learned as normal.
+    excluded: bool = False
 
     def values(self) -> tuple[float, ...]:
         return tuple(float(getattr(self, name)) for name in METRICS)
@@ -61,6 +64,8 @@ class Sample:
             value = getattr(self, extra)
             if value is not None:
                 record[extra] = value
+        if self.excluded:
+            record["excluded"] = True
         return record
 
     @classmethod
@@ -80,7 +85,13 @@ class Sample:
             extras[extra] = float(raw) if isinstance(raw, int | float) and _finite(raw) else None
         raw_ollama = record.get("ollama_vram_mb", 0.0)
         ollama = float(raw_ollama) if isinstance(raw_ollama, int | float) else 0.0
-        return cls(ts=ts, ollama_vram_mb=ollama if _finite(ollama) else 0.0, **core, **extras)
+        return cls(
+            ts=ts,
+            ollama_vram_mb=ollama if _finite(ollama) else 0.0,
+            excluded=record.get("excluded") is True,
+            **core,
+            **extras,
+        )
 
 
 def _finite(value: float) -> bool:

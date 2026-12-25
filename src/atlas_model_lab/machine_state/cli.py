@@ -35,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--minutes", type=float, required=True)
     rec.add_argument("--url", default=DEFAULT_URL)
     rec.add_argument("--no-gpu-extras", action="store_true")
+    rec.add_argument("--days", type=float, help="stop by itself this long after the first start")
+    rec.add_argument("--stop-file", type=Path, help="stop, and refuse to start, while this exists")
+    rec.add_argument("--mark-own-work", action="store_true")
 
     imp = sub.add_parser(
         "import-state", help="turn the sampler's saved detector state into a recording"
@@ -58,8 +61,25 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "record":
+        folder = _private(args.out)
+        until = None
+        if args.days:
+            folder.mkdir(parents=True, exist_ok=True)
+            until_file = folder / "until.txt"
+            if not until_file.exists():
+                until_file.write_text(str(time.time() + args.days * 86400.0), encoding="utf-8")
+            until = float(until_file.read_text(encoding="utf-8"))
+            if time.time() >= until:
+                print("recording period is over; nothing to do")
+                return 0
+        if args.stop_file and args.stop_file.exists():
+            print("stop file present; not recording")
+            return 0
         saved = record(
-            _private(args.out),
+            folder,
+            stop_file=args.stop_file,
+            until_ts=until,
+            mark_own_work=args.mark_own_work,
             minutes=args.minutes,
             url=args.url,
             gpu_extras=not args.no_gpu_extras,

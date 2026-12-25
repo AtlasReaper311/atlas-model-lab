@@ -161,3 +161,24 @@ def test_recorder_writes_jsonl_and_loader_reads_it(tmp_path: Path) -> None:
         append_sample(tmp_path, sample)
     loaded = ev.load_jsonl(sorted(tmp_path.glob("samples-*.jsonl")))
     assert [s.ts for s in loaded] == [s.ts for s in samples]
+
+
+def test_excluded_readings_are_never_learned(tmp_path: Path) -> None:
+    samples = synthetic_idle(40)
+    from dataclasses import replace
+
+    marked = [replace(s, excluded=True) if 10 <= i < 20 else s for i, s in enumerate(samples)]
+    assert window_features(marked).features.shape[0] < window_features(samples).features.shape[0]
+    append_sample(tmp_path, marked[12])
+    assert ev.load_jsonl(sorted(tmp_path.glob("samples-*.jsonl")))[0].excluded is True
+
+
+def test_recorder_stops_on_stop_file(tmp_path: Path) -> None:
+    stop = tmp_path / "STOP"
+    stop.write_text("")
+    out = tmp_path / "rec"
+    (tmp_path / ".git").mkdir(exist_ok=True)
+    import shutil
+
+    shutil.rmtree(tmp_path / ".git")
+    assert record(out, minutes=1, fetch=lambda: None, stop_file=stop) == 0
