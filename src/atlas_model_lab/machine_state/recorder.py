@@ -29,6 +29,9 @@ from atlas_model_lab.machine_state.samples import Sample, from_sampler_payload
 DEFAULT_URL = "http://127.0.0.1:9000/telemetry"
 INTERVAL_S = 30.0
 _BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
+# Every program this module starts is started with this flag, so no console window can ever
+# appear, even when the recorder itself runs windowless under pythonw.
+_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 
 def inside_git_work_tree(path: Path) -> bool:
@@ -63,7 +66,11 @@ def own_work_running() -> bool:
 
     try:
         out = subprocess.run(
-            ["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=5, check=False
+            ["tasklist", "/FO", "CSV", "/NH"], capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            creationflags=_NO_WINDOW,
         ).stdout.lower()
     except (OSError, subprocess.SubprocessError):
         return False
@@ -94,6 +101,7 @@ def read_gpu_extras(timeout_s: float = 3.0) -> dict[str, float | None]:
             text=True,
             timeout=timeout_s,
             check=False,
+            creationflags=_NO_WINDOW,
         ).stdout.strip()
         power, fan, clock = (float(part) for part in out.split(","))
     except (OSError, ValueError, subprocess.SubprocessError):
