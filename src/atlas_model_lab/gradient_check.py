@@ -54,6 +54,9 @@ def finite_difference_gradient(
             minus_value = _as_scalar(function())
 
             numerical_gradient[index] = (plus_value - minus_value) / (2.0 * epsilon)
+            # Restore this element before moving on, so later elements are not evaluated
+            # with earlier ones left shifted by -epsilon.
+            parameter[index] = original_value
     finally:
         np.copyto(parameter, original)
 
