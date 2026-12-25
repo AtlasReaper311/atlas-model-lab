@@ -235,7 +235,7 @@
     drawSpec(t); requestAnimationFrame(tick);
   }
 
-  $("save").addEventListener("click", () => {
+  $("save").addEventListener("click", async () => {
     const events = [], byDrum = { kick: [], snare: [], hat: [] };
     state.hits.forEach((h) => E.DRUMS.forEach((drum, i) => {
       if (h.probabilities[i] < 0.5) return;
@@ -246,9 +246,13 @@
     while (bpm < 70) bpm *= 2; while (bpm > 180) bpm /= 2;
     const payload = { schema: "atlas-model-lab/hits/v2", name: state.name, source: state.name, sampleRate: E.SAMPLE_RATE,
       duration: +(state.samples.length / E.SAMPLE_RATE).toFixed(3), bpm: +bpm.toFixed(1), hits: byDrum, events: events };
+    const text = JSON.stringify(payload, null, 1);
+    let store = null; // inside the Claude preview, saving goes through the page's downloads capability
+    try { store = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { store = null; }
+    if (store) { try { await store.save({ filename: "hits.json", data: text }); return; } catch (e) { return; } }
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" }));
-    link.download = "hits.json"; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    link.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); link.download = "hits.json"; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 
   // ---- drawing -------------------------------------------------------------
