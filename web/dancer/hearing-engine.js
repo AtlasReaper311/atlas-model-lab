@@ -162,6 +162,47 @@
     return out;
   }
 
+  /**
+   * Change the sample rate exactly as src/atlas_model_lab/hearing/data.py does: low-pass with a
+   * 129-tap Hann-windowed sinc (cutoff 0.45 of the target rate) when going down, then linear
+   * interpolation. Using the same filter in the browser as in Python means the network hears the
+   * same picture of a file either way, whatever resampler the browser's own decoder would use.
+   */
+  function resample(samples, rate, target) {
+    const goal = target || SAMPLE_RATE;
+    if (rate === goal) return samples;
+    const length = samples.length, half = 64;
+    let kernel = null;
+    if (rate > goal) {
+      const cutoff = (0.45 * goal) / rate, taps = 2 * half + 1;
+      kernel = new Float64Array(taps);
+      let sum = 0;
+      for (let i = 0; i < taps; i += 1) {
+        const k = i - half, x = 2 * cutoff * k;
+        const sinc = x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+        kernel[i] = sinc * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (taps - 1)));
+        sum += kernel[i];
+      }
+      for (let i = 0; i < taps; i += 1) kernel[i] /= sum;
+    }
+    const filtered = (index) => {
+      if (!kernel) return samples[index];
+      let total = 0;
+      for (let i = 0; i < kernel.length; i += 1) {
+        const source = index + i - half;
+        if (source >= 0 && source < length) total += kernel[i] * samples[source];
+      }
+      return total;
+    };
+    const count = Math.floor((length * goal) / rate), out = new Float32Array(count);
+    for (let n = 0; n < count; n += 1) {
+      const position = (n * rate) / goal, low = Math.floor(position), weight = position - low;
+      const a = filtered(Math.min(low, length - 1)), b = weight === 0 ? a : filtered(Math.min(low + 1, length - 1));
+      out[n] = a + (b - a) * weight;
+    }
+    return out;
+  }
+
   function decodeBase64Float32(text) {
     const binary = atob(text), bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
@@ -213,7 +254,7 @@
     });
   }
 
-  const api = { SAMPLE_RATE, N_FFT, HOP, N_MEL, PATCH_FRAMES, SIZES, DRUMS, decodeBase64Float32, unpack, logMel, spectralFlux, pickOnsets, changeGrid, patchAt, trace, listen };
+  const api = { SAMPLE_RATE, N_FFT, HOP, N_MEL, PATCH_FRAMES, SIZES, DRUMS, decodeBase64Float32, resample, unpack, logMel, spectralFlux, pickOnsets, changeGrid, patchAt, trace, listen };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HearingEngine = api;
 }(typeof self !== "undefined" ? self : this));

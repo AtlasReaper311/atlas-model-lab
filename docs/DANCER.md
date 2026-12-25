@@ -60,7 +60,7 @@ On the film song, the hit list the hearing network found scores within a few poi
 
 ## Your own song, in the browser
 
-`web/dancer/index.html` is one file. Drop in an audio file and a Web Worker (a plain script in the page) does three things: it turns the sound into a 32-band picture and finds onsets with the hearing network (the engine from `web/hearing/`, vendored here as `hearing-engine.js`; this is the second hearing network from PR 21, 1792 inputs to 192, 96 and 3, 363,075 weights), then it plays the whole song ahead of time with the creature's physics, ears and brain in `engine.js`, and the page replays the frames in time with the audio. The file never leaves the browser. `web/dancer/test/engine.test.cjs` checks the browser creature against recorded NumPy frames (largest difference about 5e-7 m over 8 s).
+`web/dancer/index.html` is one file. Drop in an audio file and a Web Worker (a plain script in the page) does three things: it turns the sound into a 32-band picture and finds onsets with the hearing network (the engine from `web/hearing/`, vendored here as `hearing-engine.js`; this is the second hearing network from PR 21, and the page resamples with the engine's own filter, the same one used in training, 1792 inputs to 192, 96 and 3, 363,075 weights), then it plays the whole song ahead of time with the creature's physics, ears and brain in `engine.js`, and the page replays the frames in time with the audio. The file never leaves the browser. `web/dancer/test/engine.test.cjs` checks the browser creature against recorded NumPy frames (largest difference about 5e-7 m over 8 s).
 
 To swap in a newer hearing model, rebuild with `--hearing-model path/to/hearing-mlp.npz` (npz with `weights_0..2`, `bias_0..2`):
 
