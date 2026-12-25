@@ -15,9 +15,9 @@ def small_model() -> DrumVAE:
         encoder_hidden=(9,),
         decoder_hidden=(8,),
         beta=1.5,
-        low_features=5,
-        low_weight=1.0,
-        high_weight=0.5,
+        tone_features=5,
+        tone_weight=2.0,
+        air_weight=0.5,
     )
     return DrumVAE(config, seed=3)
 
@@ -29,11 +29,12 @@ def test_gradients_match_finite_differences() -> None:
     classes = rng.integers(0, 3, size=6)
     noise = rng.normal(size=(6, 3))
     model.feature_mean = rng.normal(size=14) * 0.1
+    mask = rng.uniform(0.0, 1.0, size=features.shape)
 
     def loss() -> float:
-        return model.loss_and_gradients(features, classes, noise)[0]
+        return model.loss_and_gradients(features, classes, noise, mask)[0]
 
-    _, _, _, gradients = model.loss_and_gradients(features, classes, noise)
+    _, _, _, gradients = model.loss_and_gradients(features, classes, noise, mask)
     for layer, (weight_gradient, bias_gradient) in zip(model.layers(), gradients, strict=True):
         numeric_weights = finite_difference_gradient(layer.weights, loss, epsilon=1e-6)
         numeric_bias = finite_difference_gradient(layer.bias, loss, epsilon=1e-6)

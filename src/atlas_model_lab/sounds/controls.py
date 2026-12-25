@@ -19,7 +19,7 @@ import numpy as np
 import numpy.typing as npt
 
 from atlas_model_lab.sounds import representation as rep
-from atlas_model_lab.sounds.drums import CLASSES
+from atlas_model_lab.sounds.drums import CLASSES, LENGTH
 from atlas_model_lab.sounds.vae import DrumVAE
 
 FloatArray = npt.NDArray[np.float64]
@@ -67,10 +67,10 @@ def decode_hits(
     one_hot = np.zeros((codes.shape[0], model.config.classes))
     one_hot[:, family] = 1.0
     features = model.decode(codes, one_hot)
-    sounds = np.empty((codes.shape[0], rep.LENGTH))
+    sounds = np.empty((codes.shape[0], LENGTH))
     for row in range(codes.shape[0]):
-        raw = rep.upsample_low(features[row, : rep.N_LOW] / rep.LOW_SCALE) + rep.render_air(
-            rep.unscale_map(features[row, rep.N_LOW :].reshape(rep.N_STEPS, rep.N_BANDS)), rng
+        raw = rep.render_tone(*rep.unscale_tone(features[row, : rep.N_TONE])) + rep.render_air(
+            rep.unscale_map(features[row, rep.N_TONE :].reshape(rep.N_STEPS, rep.N_BANDS)), rng
         )
         sounds[row] = raw / (np.max(np.abs(raw)) + 1e-12)
     return features, sounds

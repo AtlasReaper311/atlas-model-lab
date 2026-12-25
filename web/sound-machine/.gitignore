@@ -1,0 +1,3 @@
+dist/
+test/check.json
+test/weights.f32

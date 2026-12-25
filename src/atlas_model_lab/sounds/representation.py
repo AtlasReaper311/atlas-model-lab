@@ -4,9 +4,11 @@ A drum hit is 22,016 air-pressure numbers (half a second at 44.1 kHz). That is f
 for a small network, and most of it is noise that is different every time. So the hit is
 split in two, because the two halves behave differently:
 
-* **The weight** (everything below about 330 Hz: a kick's thump, a snare's shell). It is a
-  smooth waveform that always starts the same way, so it can be learned directly. It is
-  kept at 1,378 samples per second: 688 numbers for the whole hit.
+* **The tone** (everything below about 330 Hz: a kick's thump, a snare's shell). Predicting
+  a 60 Hz waveform sample by sample fails, because being a fraction of a hertz out turns
+  into a completely different wave after twenty cycles, and the network can only ever
+  blur it. So the tone is described the way a synth would: a pitch curve and a loudness
+  curve, 32 points each, over the first half second. A sine wave is drawn from them.
 * **The air** (everything above that: clicks, wires, hats). It is noise, and no network can
   or should predict noise sample by sample. What matters is how loud each band of pitch is
   and how that changes over time, so that is what is learned: a 28 band by 44 step map of
@@ -23,7 +25,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from atlas_model_lab.sounds.drums import DECIMATION, LENGTH, LOW_SAMPLES, SAMPLE_RATE
+from atlas_model_lab.sounds.drums import DECIMATION, LENGTH, SAMPLE_RATE
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -37,15 +39,25 @@ TIME_WARP = 3.0  # more steps early in the hit, where a click or a hat's start l
 FLOOR_DB = -80.0
 DB_CENTRE = -40.0
 DB_SPREAD = 30.0
-LOW_SCALE = 2.0
+TONE_STEPS = 32
+TONE_WARP = 3.0
+TONE_PITCH_CENTRE = np.log(90.0)
+TONE_PITCH_SPREAD = 0.6
+TONE_DB_CENTRE = -35.0
+TONE_DB_SPREAD = 25.0
+TONE_FLOOR_DB = -70.0
+TONE_GATE_DB = -66.0  # below this the tone is switched off (4 dB fade up to it)
+TONE_START_PHASE = np.pi / 3
+TONE_ATTACK = 0.0005
+PITCH_MIN_HZ = 20.0
+PITCH_MAX_HZ = 450.0
 SPLIT_START_HZ = 260.0  # below this the weight is all "low"; above SPLIT_END_HZ all "air"
 SPLIT_END_HZ = 400.0
-INTERPOLATOR_TAPS = 8  # low-rate samples either side
 OUTPUT_PEAK = 0.89  # -1 dBFS
 
-N_LOW = LOW_SAMPLES
+N_TONE = 2 * TONE_STEPS
 N_HIGH = N_BANDS * N_STEPS
-N_FEATURES = N_LOW + N_HIGH
+N_FEATURES = N_TONE + N_HIGH
 
 
 def _frame_count() -> int:
@@ -124,16 +136,6 @@ def air_response() -> FloatArray:
     return np.asarray(0.5 - 0.5 * np.cos(np.pi * ramp), dtype=np.float64)
 
 
-def interpolation_kernel() -> FloatArray:
-    """The filter that turns 1,378 samples per second back into 44,100 (a Kaiser sinc)."""
-
-    half = INTERPOLATOR_TAPS * DECIMATION
-    offsets = np.arange(-half, half + 1)
-    cutoff = 620.0 / SAMPLE_RATE * 2.0
-    kernel = np.sinc(cutoff * offsets) * cutoff * np.kaiser(2 * half + 1, 8.0)
-    return np.asarray(kernel * DECIMATION / np.sum(kernel), dtype=np.float64)
-
-
 def _frames(values: FloatArray) -> FloatArray:
     """Overlapping windows of a signal (or a batch of signals), centred on every HOP."""
 
@@ -144,10 +146,16 @@ def _frames(values: FloatArray) -> FloatArray:
 
 
 def split(sounds: FloatArray) -> tuple[FloatArray, FloatArray]:
-    """Return (weight at 1,378 Hz, air at full rate) for one sound or a batch."""
+    """Return (tone band at 1,378 Hz, air at full rate) for one sound or a batch.
 
-    response = low_response()
-    low_full = np.fft.irfft(np.fft.rfft(sounds, axis=-1) * response, LENGTH, axis=-1)
+    The filter runs on a zero-padded copy so the thump at the start of a hit cannot ring
+    round to the end (a plain FFT filter wraps around and puts a burst at the tail).
+    """
+
+    size = 2 * LENGTH
+    response = low_response(size)
+    padded = np.fft.irfft(np.fft.rfft(sounds, size, axis=-1) * response, size, axis=-1)
+    low_full = padded[..., :LENGTH]
     return np.asarray(low_full[..., ::DECIMATION], dtype=np.float64), np.asarray(
         sounds - low_full, dtype=np.float64
     )
@@ -175,23 +183,115 @@ def unscale_map(values: FloatArray) -> FloatArray:
     return np.asarray(values * DB_SPREAD + DB_CENTRE, dtype=np.float64)
 
 
+def tone_times() -> FloatArray:
+    """Seconds at which the 32 tone points sit: close together at the start of the hit."""
+
+    unit = np.arange(TONE_STEPS) / (TONE_STEPS - 1)
+    grown = (np.exp(TONE_WARP * unit) - 1.0) / (np.exp(TONE_WARP) - 1.0)
+    return np.asarray(grown * (LENGTH / SAMPLE_RATE), dtype=np.float64)
+
+
+def _smooth(values: FloatArray, width: int = 9) -> FloatArray:
+    taps = np.hanning(width + 2)[1:-1]
+    taps /= taps.sum()
+    padded = np.pad(values, [(0, 0)] * (values.ndim - 1) + [(width // 2, width // 2)], mode="edge")
+    out = np.zeros_like(values)
+    for index, weight in enumerate(taps):
+        out += weight * padded[..., index : index + values.shape[-1]]
+    return out
+
+
+def tone_curves(low: FloatArray) -> tuple[FloatArray, FloatArray]:
+    """Pitch (ln Hz) and loudness (dB) of the strongest tone at the 32 tone points.
+
+    The analytic signal (a signal plus its 90 degree twin, made with an FFT) turns a wave
+    into a rotating arrow: the arrow's length is the loudness and how fast it turns is the
+    pitch. Pitch is averaged with loudness as the weight, so quiet stretches cannot drag it
+    around, and where there is no tone the last good pitch is held.
+    """
+
+    rate = SAMPLE_RATE / DECIMATION
+    size = 2048
+    spectrum = np.fft.fft(low, size, axis=-1)
+    gain = np.zeros(size)
+    gain[0], gain[size // 2] = 1.0, 1.0
+    gain[1 : size // 2] = 2.0
+    arrow = np.fft.ifft(spectrum * gain, axis=-1)[..., : low.shape[-1]]
+    amplitude = np.abs(arrow)
+    phase = np.unwrap(np.angle(arrow), axis=-1)
+    turn = np.gradient(phase, axis=-1) * rate / (2.0 * np.pi)
+    power = _smooth(amplitude**2)
+    pitch = _smooth(amplitude**2 * turn) / (power + 1e-12)
+    loudness = np.sqrt(power)
+    flat = pitch.reshape(-1, pitch.shape[-1])
+    strong = loudness.reshape(-1, loudness.shape[-1]) > 10 ** (-55.0 / 20.0)
+    positions = np.arange(flat.shape[-1])
+    for row in range(flat.shape[0]):
+        if strong[row].any():
+            flat[row] = np.interp(positions, positions[strong[row]], flat[row][strong[row]])
+        else:
+            flat[row] = 100.0
+    pitch = np.clip(flat.reshape(pitch.shape), PITCH_MIN_HZ, PITCH_MAX_HZ)
+    where = np.minimum(tone_times() * rate, low.shape[-1] - 1.0)
+    lower = np.minimum(np.floor(where).astype(int), low.shape[-1] - 2)
+    fraction = where - lower
+
+    def at(track: FloatArray) -> FloatArray:
+        return np.asarray(
+            track[..., lower] * (1.0 - fraction) + track[..., lower + 1] * fraction,
+            dtype=np.float64,
+        )
+
+    db = np.clip(20.0 * np.log10(at(loudness) + 1e-9), TONE_FLOOR_DB, None)
+    return np.asarray(np.log(at(pitch)), dtype=np.float64), np.asarray(db, dtype=np.float64)
+
+
+def scale_tone(log_pitch: FloatArray, db: FloatArray) -> FloatArray:
+    return np.concatenate(
+        [
+            (log_pitch - TONE_PITCH_CENTRE) / TONE_PITCH_SPREAD,
+            (db - TONE_DB_CENTRE) / TONE_DB_SPREAD,
+        ],
+        axis=-1,
+    )
+
+
+def unscale_tone(values: FloatArray) -> tuple[FloatArray, FloatArray]:
+    pitch = values[..., :TONE_STEPS] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE
+    db = values[..., TONE_STEPS : 2 * TONE_STEPS] * TONE_DB_SPREAD + TONE_DB_CENTRE
+    return np.asarray(pitch, dtype=np.float64), np.asarray(db, dtype=np.float64)
+
+
 def analyse(sounds: FloatArray) -> FloatArray:
-    """Features for one sound (22,016) or a batch (n, 22,016): weight then air map."""
+    """Features for one sound (22,016) or a batch (n, 22,016): tone curves then air map."""
 
     low, air = split(sounds)
+    tone = scale_tone(*tone_curves(low))
     high = scale_map(air_map_db(air))
     lead = low.shape[:-1]
-    return np.concatenate([low * LOW_SCALE, high.reshape(*lead, N_HIGH)], axis=-1)
+    return np.concatenate([tone, high.reshape(*lead, N_HIGH)], axis=-1)
 
 
-def upsample_low(low: FloatArray) -> FloatArray:
-    """Band-limited interpolation of the 688 weight numbers up to the full rate."""
+def loss_weights(features: FloatArray) -> FloatArray:
+    """Per-number weights for training: pitch only counts where there is a tone to have a pitch."""
 
-    kernel = interpolation_kernel()
-    stuffed = np.zeros(LENGTH + 2 * len(kernel))
-    stuffed[len(kernel) : len(kernel) + LENGTH : DECIMATION] = low
-    out = np.convolve(stuffed, kernel, mode="same")
-    return np.asarray(out[len(kernel) : len(kernel) + LENGTH], dtype=np.float64)
+    weights = np.ones_like(features)
+    _, db = unscale_tone(features[..., :N_TONE])
+    weights[..., :TONE_STEPS] = np.clip((db + 55.0) / 25.0, 0.0, 1.0)
+    return weights
+
+
+def render_tone(log_pitch: FloatArray, db: FloatArray) -> FloatArray:
+    """Draw a sine wave whose pitch and loudness follow the two curves (32 points each)."""
+
+    seconds = np.arange(LENGTH) / SAMPLE_RATE
+    knots = tone_times()
+    hertz = np.exp(np.interp(seconds, knots, log_pitch))
+    phase = 2.0 * np.pi * np.cumsum(hertz) / SAMPLE_RATE + TONE_START_PHASE
+    level = np.interp(seconds, knots, db)
+    gate = np.clip((level - TONE_GATE_DB - 4.0) / 4.0 + 1.0, 0.0, 1.0)
+    attack = np.minimum(seconds / TONE_ATTACK, 1.0)
+    return np.asarray(10.0 ** (level / 20.0) * gate * attack * np.sin(phase), dtype=np.float64)
 
 
 def render_air(db: FloatArray, rng: np.random.Generator) -> FloatArray:
@@ -261,9 +361,9 @@ def render(features: FloatArray, rng: np.random.Generator) -> FloatArray:
 def render_with_noise(features: FloatArray, noise: FloatArray) -> FloatArray:
     """``render`` with the noise supplied, so another program can be checked against it."""
 
-    low = upsample_low(features[:N_LOW] / LOW_SCALE)
-    db = unscale_map(features[N_LOW:].reshape(N_STEPS, N_BANDS))
-    return finish(low + shape_noise(db, noise))
+    tone = render_tone(*unscale_tone(features[:N_TONE]))
+    db = unscale_map(features[N_TONE:].reshape(N_STEPS, N_BANDS))
+    return finish(tone + shape_noise(db, noise))
 
 
 # --- measuring a sound -------------------------------------------------------------------

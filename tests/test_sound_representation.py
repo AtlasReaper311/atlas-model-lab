@@ -3,7 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from atlas_model_lab.sounds import drums, representation as rep
+from atlas_model_lab.sounds import drums
+from atlas_model_lab.sounds import representation as rep
 
 
 def test_feature_sizes() -> None:
@@ -13,13 +14,41 @@ def test_feature_sizes() -> None:
     assert rep.analyse(np.stack([hit, hit])).shape == (2, rep.N_FEATURES)
 
 
-def test_the_weight_comes_back_through_split_and_interpolation() -> None:
-    hit = drums.kick(np.random.default_rng(4))
-    low, _ = rep.split(hit)
-    rebuilt = rep.upsample_low(low)
-    kept = np.fft.irfft(np.fft.rfft(hit) * rep.low_response(), drums.LENGTH)
-    error = np.sqrt(np.mean((rebuilt - kept) ** 2)) / np.sqrt(np.mean(kept**2))
-    assert error < 0.06
+def test_tone_curves_follow_a_falling_sine() -> None:
+    t = np.arange(drums.LENGTH) / drums.SAMPLE_RATE
+    pitch = 50.0 * (1.0 + 2.0 * np.exp(-t / 0.03))
+    wave = np.sin(2 * np.pi * np.cumsum(pitch) / drums.SAMPLE_RATE) * np.exp(-t / 0.15)
+    log_pitch, db = rep.tone_curves(rep.split(wave)[0])
+    knots = rep.tone_times()
+    expected = 50.0 * (1.0 + 2.0 * np.exp(-knots / 0.03))
+    loud = db > -30.0
+    assert loud.sum() > 15
+    cents = 1200.0 * np.abs(log_pitch - np.log(expected)) / np.log(2.0)
+    assert np.median(cents[loud]) < 60.0
+    assert db[0] > -10.0 and db[-1] < db[0] - 25.0
+
+
+def test_tone_render_makes_a_clean_sine_that_follows_the_curves() -> None:
+    log_pitch = np.full(rep.TONE_STEPS, np.log(100.0))
+    db = np.full(rep.TONE_STEPS, -6.0)
+    wave = rep.render_tone(log_pitch, db)
+    assert np.max(np.abs(wave)) == pytest.approx(10 ** (-6 / 20), rel=0.01)
+    crossings = np.sum(np.diff(np.signbit(wave).astype(int)) != 0)
+    assert crossings == pytest.approx(2 * 100 * drums.LENGTH / drums.SAMPLE_RATE, abs=3)
+    silent = rep.render_tone(log_pitch, np.full(rep.TONE_STEPS, rep.TONE_FLOOR_DB))
+    assert np.max(np.abs(silent)) == 0.0
+
+
+def test_a_sound_with_no_tone_does_not_have_its_pitch_counted() -> None:
+    hat = rep.analyse(drums.hat(np.random.default_rng(3)))
+    weights = rep.loss_weights(hat)
+    assert np.all(weights[: rep.TONE_STEPS] == 0.0)
+    assert np.all(weights[rep.TONE_STEPS :] == 1.0)
+
+
+def test_nothing_rings_round_to_the_end() -> None:
+    _, air = rep.split(drums.kick(np.random.default_rng(4)))
+    assert np.max(rep.air_map_db(air)[-3:]) < -60.0
 
 
 def test_made_noise_has_the_loudness_the_map_asks_for() -> None:

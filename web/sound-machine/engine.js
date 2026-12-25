@@ -4,16 +4,14 @@
  * src/atlas_model_lab/sounds/representation.py (render) and vae.py (decode), so a code sent
  * through this file and through Python gives the same drum hit. web/sound-machine/test checks that.
  *
- * Weights arrive as one float32 block in this order: feature_mean (1920), then for each decoder
+ * Weights arrive as one float32 block in this order: feature_mean (1296), then for each decoder
  * layer weights (inputs x outputs, row-major) and bias.
  */
 (function (root) {
   "use strict";
 
   const SAMPLE_RATE = 44100;
-  const DECIMATION = 32;
-  const LOW_SAMPLES = 688;
-  const LENGTH = LOW_SAMPLES * DECIMATION;
+  const LENGTH = 688 * 32;
   const N_FFT = 512;
   const HOP = 128;
   const N_BANDS = 28;
@@ -24,14 +22,21 @@
   const FLOOR_DB = -80;
   const DB_CENTRE = -40;
   const DB_SPREAD = 30;
-  const LOW_SCALE = 2;
+  const TONE_STEPS = 32;
+  const TONE_WARP = 3;
+  const TONE_PITCH_CENTRE = Math.log(90);
+  const TONE_PITCH_SPREAD = 0.6;
+  const TONE_DB_CENTRE = -35;
+  const TONE_DB_SPREAD = 25;
+  const TONE_GATE_DB = -66;
+  const TONE_START_PHASE = Math.PI / 3;
+  const TONE_ATTACK = 0.0005;
   const SPLIT_START_HZ = 260;
   const SPLIT_END_HZ = 400;
-  const TAPS = 8;
   const OUTPUT_PEAK = 0.89;
-  const N_LOW = LOW_SAMPLES;
+  const N_TONE = 2 * TONE_STEPS;
   const N_HIGH = N_BANDS * N_STEPS;
-  const N_FEATURES = N_LOW + N_HIGH;
+  const N_FEATURES = N_TONE + N_HIGH;
   const FRAMES = Math.floor(LENGTH / HOP) + 1;
   const BINS = N_FFT / 2 + 1;
 
@@ -132,23 +137,13 @@
     }
     return { lower, fraction };
   })();
-  const KERNEL = (function () {
-    const half = TAPS * DECIMATION, size = 2 * half + 1;
-    const cutoff = 620 / SAMPLE_RATE * 2;
-    const i0 = (x) => { let sum = 1, term = 1; for (let k = 1; k < 60; k += 1) { term *= (x / (2 * k)) * (x / (2 * k)); sum += term; } return sum; };
-    const kernel = new Float64Array(size);
-    let total = 0;
-    for (let n = 0; n < size; n += 1) {
-      const offset = n - half;
-      const arg = Math.PI * cutoff * offset;
-      const sinc = offset === 0 ? 1 : Math.sin(arg) / arg;
-      const ratio = 2 * n / (size - 1) - 1;
-      const kaiser = i0(8 * Math.sqrt(Math.max(0, 1 - ratio * ratio))) / i0(8);
-      kernel[n] = sinc * cutoff * kaiser;
-      total += kernel[n];
+  const TONE_TIMES = (function () {
+    const out = new Float64Array(TONE_STEPS);
+    for (let i = 0; i < TONE_STEPS; i += 1) {
+      const unit = i / (TONE_STEPS - 1);
+      out[i] = (Math.exp(TONE_WARP * unit) - 1) / (Math.exp(TONE_WARP) - 1) * (LENGTH / SAMPLE_RATE);
     }
-    for (let n = 0; n < size; n += 1) kernel[n] = kernel[n] * DECIMATION / total;
-    return kernel;
+    return out;
   })();
 
   // ---- FFT (radix 2, 512 points) -------------------------------------------------------------
@@ -178,17 +173,21 @@
   }
 
   // ---- making a sound from features ----------------------------------------------------------
-  function upsampleLow(low) {
+  // a sine wave whose pitch (ln Hz) and loudness (dB) follow two curves of 32 points
+  function renderTone(logPitch, db) {
     const out = new Float64Array(LENGTH);
-    const half = TAPS * DECIMATION;
+    let phase = TONE_START_PHASE, segment = 0;
     for (let n = 0; n < LENGTH; n += 1) {
-      const centre = Math.round(n / DECIMATION);
-      let sum = 0;
-      for (let m = Math.max(0, centre - TAPS - 1); m <= Math.min(LOW_SAMPLES - 1, centre + TAPS + 1); m += 1) {
-        const offset = n - DECIMATION * m;
-        if (offset >= -half && offset <= half) sum += low[m] * KERNEL[offset + half];
-      }
-      out[n] = sum;
+      const seconds = n / SAMPLE_RATE;
+      while (segment < TONE_STEPS - 2 && TONE_TIMES[segment + 1] < seconds) segment += 1;
+      const span = TONE_TIMES[segment + 1] - TONE_TIMES[segment];
+      const f = Math.min(1, Math.max(0, (seconds - TONE_TIMES[segment]) / span));
+      const hertz = Math.exp(logPitch[segment] * (1 - f) + logPitch[segment + 1] * f);
+      phase += 2 * Math.PI * hertz / SAMPLE_RATE;
+      const level = db[segment] * (1 - f) + db[segment + 1] * f;
+      const gate = Math.min(1, Math.max(0, (level - TONE_GATE_DB - 4) / 4 + 1));
+      const attack = Math.min(seconds / TONE_ATTACK, 1);
+      out[n] = Math.pow(10, level / 20) * gate * attack * Math.sin(phase);
     }
     return out;
   }
@@ -272,13 +271,16 @@
   }
 
   function render(features, noise) {
-    const low = new Float64Array(N_LOW);
-    for (let i = 0; i < N_LOW; i += 1) low[i] = features[i] / LOW_SCALE;
+    const logPitch = new Float64Array(TONE_STEPS), toneDb = new Float64Array(TONE_STEPS);
+    for (let i = 0; i < TONE_STEPS; i += 1) {
+      logPitch[i] = features[i] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE;
+      toneDb[i] = features[TONE_STEPS + i] * TONE_DB_SPREAD + TONE_DB_CENTRE;
+    }
     const db = new Float64Array(N_HIGH);
-    for (let i = 0; i < N_HIGH; i += 1) db[i] = features[N_LOW + i] * DB_SPREAD + DB_CENTRE;
-    const weight = upsampleLow(low), air = shapeNoise(db, noise);
+    for (let i = 0; i < N_HIGH; i += 1) db[i] = features[N_TONE + i] * DB_SPREAD + DB_CENTRE;
+    const tone = renderTone(logPitch, toneDb), air = shapeNoise(db, noise);
     const mix = new Float64Array(LENGTH);
-    for (let n = 0; n < LENGTH; n += 1) mix[n] = weight[n] + air[n];
+    for (let n = 0; n < LENGTH; n += 1) mix[n] = tone[n] + air[n];
     return finish(mix);
   }
 
@@ -419,8 +421,8 @@
   }
 
   const api = {
-    SAMPLE_RATE, LENGTH, N_FEATURES, N_LOW, N_STEPS, N_BANDS, FRAMES, BINS, FLOOR_DB,
-    decodeBase64Float32, unpack, decode, render, shapeNoise, upsampleLow, makeNoise, rng,
+    SAMPLE_RATE, LENGTH, N_FEATURES, N_TONE, N_STEPS, N_BANDS, FRAMES, BINS, FLOOR_DB,
+    decodeBase64Float32, unpack, decode, render, shapeNoise, renderTone, makeNoise, rng,
     readings, wildReadings, moveSlider, moveWild, wavBytes, zipBytes, crc32, spectrum, levels,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

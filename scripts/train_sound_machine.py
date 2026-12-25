@@ -59,7 +59,7 @@ def main() -> None:
         features=representation.N_FEATURES,
         latent=args.latent,
         beta=args.beta,
-        low_features=representation.N_LOW,
+        tone_features=representation.N_TONE,
     )
     model = DrumVAE(config, seed=args.seed)
     model.feature_mean = features[train_rows].mean(axis=0)
@@ -74,7 +74,11 @@ def main() -> None:
         model.config = dataclasses.replace(config, beta=args.beta * min(1.0, step / warm))
         pick = rng.choice(train_rows, args.batch)
         total, recon, kl = model.train_step(
-            features[pick], labels[pick], rng.standard_normal((args.batch, args.latent)), optimiser
+            features[pick],
+            labels[pick],
+            rng.standard_normal((args.batch, args.latent)),
+            optimiser,
+            representation.loss_weights(features[pick]),
         )
         if step % 500 == 0 or step == args.steps - 1:
             history.append({"step": step, "loss": total, "recon": recon / args.batch, "kl": kl})
@@ -114,14 +118,24 @@ def evaluate_reconstruction(
     result: dict[str, object] = {}
     for number, name in enumerate(drums.CLASSES):
         rows = labels == number
-        low_true = features[rows, : representation.N_LOW] / representation.LOW_SCALE
-        low_pred = rebuilt[rows, : representation.N_LOW] / representation.LOW_SCALE
-        low_error = float(np.sqrt(np.mean((low_true - low_pred) ** 2)))
-        db_true = representation.unscale_map(features[rows, representation.N_LOW :])
-        db_pred = representation.unscale_map(rebuilt[rows, representation.N_LOW :])
+        pitch_true, level_true = representation.unscale_tone(
+            features[rows, : representation.N_TONE]
+        )
+        pitch_pred, level_pred = representation.unscale_tone(rebuilt[rows, : representation.N_TONE])
+        tonal = level_true > -40.0
+        pitch_cents = 1200.0 * np.abs(pitch_true - pitch_pred) / np.log(2.0)
+        db_true = representation.unscale_map(features[rows, representation.N_TONE :])
+        db_pred = representation.unscale_map(rebuilt[rows, representation.N_TONE :])
         loud = db_true > -55.0
         result[name] = {
-            "weight_rms_error_peak_1": round(low_error, 4),
+            "tone_pitch_median_error_cents": round(float(np.median(pitch_cents[tonal])), 1)
+            if tonal.any()
+            else None,
+            "tone_loudness_mean_abs_error_db": round(
+                float(np.mean(np.abs(level_true - level_pred)[level_true > -60.0])), 2
+            )
+            if (level_true > -60.0).any()
+            else None,
             "air_mean_abs_error_db": round(float(np.mean(np.abs(db_true - db_pred)[loud])), 3),
             "validation_sounds": int(rows.sum()),
         }

@@ -21,7 +21,7 @@ def build_features(
     Sound-making is the slow part (about 15 ms each), so the result is cached by seed and size.
     """
 
-    name = f"corpus-{seed}-{per_class}.npz"
+    name = f"corpus-v2-{seed}-{per_class}.npz"
     if cache is not None and (cache / name).exists():
         with np.load(cache / name) as archive:
             return (

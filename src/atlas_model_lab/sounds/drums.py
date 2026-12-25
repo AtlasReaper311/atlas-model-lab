@@ -217,7 +217,9 @@ def hat(rng: Rng) -> FloatArray:
     for ratio in (205.3, 304.4, 369.6, 522.7, 540.0, 800.0):
         metal += np.sign(np.sin(2.0 * np.pi * ratio * stretch * t + rng.uniform(0.0, 6.28)))
     metal = _peak(_bandpass(metal, _log_uniform(rng, 3500.0, 9000.0), 19000.0, 3))
-    hiss = _peak(_bandpass(_noise(rng), _log_uniform(rng, 3000.0, 9500.0), rng.uniform(11000, 20000)))
+    hiss = _peak(
+        _bandpass(_noise(rng), _log_uniform(rng, 3000.0, 9500.0), rng.uniform(11000, 20000))
+    )
     mix = rng.uniform(0.0, 1.0) * metal + rng.uniform(0.2, 1.0) * hiss
     body = _envelope(t, tau, rng.uniform(0.8, 1.2), attack=rng.uniform(0.0002, 0.0015))
     if kind == "open":

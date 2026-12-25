@@ -97,7 +97,7 @@ def main() -> None:
     if args.check:
         rng = np.random.default_rng(99)
         cases = []
-        for number, family in enumerate(FAMILIES):
+        for number in range(len(FAMILIES)):
             for _ in range(2):
                 code = rng.standard_normal(model.config.latent) * 0.9
                 one_hot = np.zeros((1, 3))

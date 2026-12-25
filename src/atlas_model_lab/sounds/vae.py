@@ -37,9 +37,9 @@ class VAEConfig:
     encoder_hidden: tuple[int, ...] = (256, 128)
     decoder_hidden: tuple[int, ...] = (128, 256)
     beta: float = 2.0
-    low_features: int = 688
-    low_weight: float = 1.0
-    high_weight: float = 1.0
+    tone_features: int = 64
+    tone_weight: float = 10.0
+    air_weight: float = 1.0
 
 
 @dataclass(slots=True)
@@ -67,7 +67,9 @@ class Adam:
         second += (1.0 - self.beta2) * gradient**2
         corrected_first = first / (1.0 - self.beta1**self.step_count)
         corrected_second = second / (1.0 - self.beta2**self.step_count)
-        parameter -= self.learning_rate * corrected_first / (np.sqrt(corrected_second) + self.epsilon)
+        parameter -= (
+            self.learning_rate * corrected_first / (np.sqrt(corrected_second) + self.epsilon)
+        )
 
 
 class DrumVAE:
@@ -78,9 +80,13 @@ class DrumVAE:
         rng = np.random.default_rng(seed)
         enc_sizes = (config.features + config.classes, *config.encoder_hidden)
         dec_sizes = (config.latent + config.classes, *config.decoder_hidden)
-        self.encoder = [_dense(rng, a, b) for a, b in zip(enc_sizes[:-1], enc_sizes[1:], strict=True)]
+        self.encoder = [
+            _dense(rng, a, b) for a, b in zip(enc_sizes[:-1], enc_sizes[1:], strict=True)
+        ]
         self.encoder.append(_dense(rng, enc_sizes[-1], 2 * config.latent, scale=0.1))
-        self.decoder = [_dense(rng, a, b) for a, b in zip(dec_sizes[:-1], dec_sizes[1:], strict=True)]
+        self.decoder = [
+            _dense(rng, a, b) for a, b in zip(dec_sizes[:-1], dec_sizes[1:], strict=True)
+        ]
         self.decoder.append(_dense(rng, dec_sizes[-1], config.features, scale=0.1))
         self._enc_act = [ReLU() for _ in self.encoder[:-1]]
         self._dec_act = [ReLU() for _ in self.decoder[:-1]]
@@ -91,9 +97,7 @@ class DrumVAE:
     def encode(self, features: FloatArray, classes: IntArray) -> tuple[FloatArray, FloatArray]:
         """Return the mean and log-variance of the code for each sound."""
 
-        values = np.concatenate(
-            [features - self.feature_mean, self._one_hot(classes)], axis=1
-        )
+        values = np.concatenate([features - self.feature_mean, self._one_hot(classes)], axis=1)
         for index, layer in enumerate(self.encoder):
             values = layer.forward(values)
             if index < len(self._enc_act):
@@ -119,13 +123,18 @@ class DrumVAE:
     # -- training --------------------------------------------------------------------------
 
     def loss_and_gradients(
-        self, features: FloatArray, classes: IntArray, noise: FloatArray
+        self,
+        features: FloatArray,
+        classes: IntArray,
+        noise: FloatArray,
+        mask: FloatArray | None = None,
     ) -> tuple[float, float, float, list[tuple[FloatArray, FloatArray]]]:
         """Run forward and backward. Returns total loss, recon, KL, and per-layer gradients.
 
         ``noise`` is the standard-normal draw for the reparameterisation (passed in so a test
-        can hold it fixed). Gradients are ordered encoder layers then decoder layers, each a
-        ``(weight_gradient, bias_gradient)`` pair.
+        can hold it fixed). ``mask`` (same shape as ``features``) scales how much each number
+        counts, for example to ignore the pitch of a sound that has no tone. Gradients are ordered
+        encoder layers then decoder layers, each a ``(weight_gradient, bias_gradient)`` pair.
         """
 
         cfg = self.config
@@ -137,10 +146,12 @@ class DrumVAE:
 
         weights = np.concatenate(
             [
-                np.full(cfg.low_features, cfg.low_weight),
-                np.full(cfg.features - cfg.low_features, cfg.high_weight),
+                np.full(cfg.tone_features, cfg.tone_weight),
+                np.full(cfg.features - cfg.tone_features, cfg.air_weight),
             ]
         )
+        if mask is not None:
+            weights = weights * mask
         difference = reconstruction - features
         recon = float(np.sum(weights * difference**2) / batch)
         kl = float(np.sum(0.5 * (mean**2 + np.exp(log_var) - 1.0 - log_var)) / batch)
@@ -148,9 +159,9 @@ class DrumVAE:
 
         # decoder backward
         grad = 2.0 * weights * difference / batch
-        decoder_grads: list[tuple[FloatArray, FloatArray]] = [
-            (np.zeros(0), np.zeros(0))
-        ] * len(self.decoder)
+        decoder_grads: list[tuple[FloatArray, FloatArray]] = [(np.zeros(0), np.zeros(0))] * len(
+            self.decoder
+        )
         for index in range(len(self.decoder) - 1, -1, -1):
             grad, weight_grad, bias_grad = self.decoder[index].backward(grad)
             decoder_grads[index] = (weight_grad, bias_grad)
@@ -164,9 +175,9 @@ class DrumVAE:
             code_grad * noise * 0.5 * sigma + cfg.beta * 0.5 * (np.exp(log_var) - 1.0) / batch
         )
         grad = np.concatenate([mean_grad, log_var_grad], axis=1)
-        encoder_grads: list[tuple[FloatArray, FloatArray]] = [
-            (np.zeros(0), np.zeros(0))
-        ] * len(self.encoder)
+        encoder_grads: list[tuple[FloatArray, FloatArray]] = [(np.zeros(0), np.zeros(0))] * len(
+            self.encoder
+        )
         for index in range(len(self.encoder) - 1, -1, -1):
             grad, weight_grad, bias_grad = self.encoder[index].backward(grad)
             encoder_grads[index] = (weight_grad, bias_grad)
@@ -183,8 +194,9 @@ class DrumVAE:
         classes: IntArray,
         noise: FloatArray,
         optimiser: Adam,
+        mask: FloatArray | None = None,
     ) -> tuple[float, float, float]:
-        total, recon, kl, gradients = self.loss_and_gradients(features, classes, noise)
+        total, recon, kl, gradients = self.loss_and_gradients(features, classes, noise, mask)
         optimiser.begin()
         for layer, (weight_grad, bias_grad) in zip(self.layers(), gradients, strict=True):
             optimiser.update(layer.weights, weight_grad)
@@ -207,7 +219,7 @@ class DrumVAE:
                 self.config.features,
                 self.config.classes,
                 self.config.latent,
-                self.config.low_features,
+                self.config.tone_features,
                 len(self.config.encoder_hidden),
                 len(self.config.decoder_hidden),
                 *self.config.encoder_hidden,
@@ -227,7 +239,7 @@ class DrumVAE:
                 features=raw[0],
                 classes=raw[1],
                 latent=raw[2],
-                low_features=raw[3],
+                tone_features=raw[3],
                 encoder_hidden=tuple(raw[6 : 6 + n_enc]),
                 decoder_hidden=tuple(raw[6 + n_enc : 6 + n_enc + n_dec]),
             )

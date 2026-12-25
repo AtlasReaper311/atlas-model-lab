@@ -105,4 +105,3 @@ def load_kit(folder: Path) -> tuple[FloatArray, IntArray]:
     if not hits:
         raise ValueError(f"no WAV files found under {folder}/kick, snare or hat")
     return np.stack(hits), np.asarray(labels, dtype=np.int64)
-
