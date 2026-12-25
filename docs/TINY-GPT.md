@@ -53,3 +53,24 @@ Training is deterministic for a given machine and NumPy version: a second run re
 ## Gradient checker fix
 
 Writing the gradient check exposed a bug in `finite_difference_gradient`: it left each element shifted by minus epsilon while it measured the next ones, so errors grew with epsilon. It now restores each element straight away, with a regression test. Existing tests used a tiny epsilon and did not notice.
+
+## Version 2: English first, then the articles
+
+Version 1 only ever read about 186,000 letters, so it learned spelling but not much grammar. Version 2 uses the same from-scratch code at a larger size (822,016 parameters: 4 layers, width 128, context 128) and trains in two stages:
+
+1. **Pretrain** for 5,000 steps on 5.6 million letters of public-domain English prose: Austen (three novels), Melville's Moby Dick, Chesterton (three), Edgeworth, Bryant and Burgess, from the Project Gutenberg selection in the NLTK data repository (checksummed in `scripts/build_english_corpus.py`, never committed). Carroll's Alice is kept apart as the English validation book. No verse, plays or Bible, so it learns sentences.
+2. **Fine-tune** on the same published atlas-systems articles, with the same train, validation and test split as version 1, at a lower learning rate. The checkpoint is chosen on the validation article; the test article is read once.
+
+Run it with `python scripts/train_gpt_v2.py` (about 80 minutes on 4 CPU cores). Output goes to `models/tiny-gpt-v2/`. `web/tiny-gpt/build_v2.py` builds a private old-versus-new comparison page.
+
+| Model | Test article (nats per letter) |
+| --- | --- |
+| Letter-pair model | 2.49 |
+| Three-letter model | 2.10 |
+| Version 1 (articles only) | 1.65 |
+| Version 2 after English only | 1.78 |
+| Version 2 after fine-tuning | 1.47 |
+
+That is 11% lower loss than version 1. Both numbers are on the same last article, which neither model trained on.
+
+What is still not good: the writing is better spelled and has more sentence rhythm, but it still does not make sense. It wanders, mixes up who is doing what, and invents words. It has no idea what is true. The English comes from nineteenth-century fiction, so it can drift into a storybook voice. The fine-tuned model scores worse on English books (2.02, against 1.41 for the English-only stage), so it has traded some general English for sounding like the articles. Fine-tuning for longer makes the articles fit better and new text worse, so it was stopped at step 450. In 16 samples the longest word-for-word copy from the articles was 23 letters and from the English books 24 letters; no 24-letter window repeated from the articles. Real language models are thousands of times larger and read thousands of times more text.

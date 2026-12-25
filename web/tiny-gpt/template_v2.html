@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Old tiny GPT versus new: it learned English first</title>
+<meta name="claude:search" content="A side-by-side comparison of two tiny GPT language models written from scratch in NumPy. One learned only from one author's articles, the other learned English from old public-domain books first. Type a few words and watch both write letter by letter, see real top guesses and attention, and slide through the newer model's training. Dark amber instrument look. Similar to a small language model visualizer.">
+<style>
+  :root {
+    --bg: #07070b; --panel: #0e0e15; --line: #23232e; --text: #e8e8e0; --dim: #8a8a86;
+    --amber: #f5a623; --blue: #5aa9ff;
+    --mono: ui-monospace, "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text);
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(245, 166, 35, 0.07), transparent 60%), var(--bg);
+    font: 15px/1.5 var(--mono); min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  header, main, footer { max-width: 1180px; margin: 0 auto; }
+  header { margin-bottom: 12px; }
+  h1 { font: 400 clamp(28px, 6vw, 46px)/1.05 var(--serif); margin: 0 0 6px; }
+  h2 { font: 600 12px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); margin: 0 0 8px; }
+  .sub { margin: 0; color: var(--dim); max-width: 62ch; font-size: 13px; }
+  .facts { margin: 8px 0 0; font-size: 12px; letter-spacing: 0.05em; color: var(--amber); text-transform: uppercase; }
+  main { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  .note { margin: 6px 0 0; font-size: 12px; color: var(--dim); }
+  .note b { color: var(--text); font-weight: 600; }
+
+  /* training slider */
+  .stage { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .stage .big { font: 400 30px/1 var(--serif); color: var(--text); }
+  .stage .loss { color: var(--dim); font-size: 12px; }
+  input[type=range] { width: 100%; height: 44px; margin: 4px 0; accent-color: var(--amber); background: transparent; }
+  #chart { width: 100%; height: 130px; display: block; }
+  #saved { margin: 8px 0 0; padding: 8px 10px; background: #0a0a10; border: 1px solid var(--line); border-radius: 8px;
+    white-space: pre-wrap; word-break: break-word; font-size: 13px; color: #cfcfc8; min-height: 4.5em; }
+  #saved .p { color: var(--dim); }
+
+  /* writing */
+  textarea {
+    width: 100%; min-height: 76px; resize: vertical; font: inherit; font-size: 16px; color: var(--text);
+    background: #0a0a10; border: 1px solid #34343f; border-radius: 8px; padding: 8px 10px;
+  }
+  textarea:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  button {
+    font: inherit; font-size: 13px; color: var(--text); background: #14141c; border: 1px solid #34343f;
+    border-radius: 8px; padding: 10px 16px; min-height: 44px; cursor: pointer; letter-spacing: 0.04em;
+  }
+  button.primary { border-color: var(--amber); color: var(--amber); }
+  button:hover { border-color: var(--amber); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  button[disabled] { opacity: 0.4; cursor: default; }
+  .temp { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); flex: 1 1 180px; }
+  .temp input { flex: 1; min-width: 80px; }
+  #out {
+    margin-top: 10px; padding: 10px; background: #0a0a10; border: 1px solid var(--line); border-radius: 8px;
+    white-space: pre-wrap; word-break: break-word; font-size: 15px; min-height: 8em; max-height: 38dvh; overflow: auto;
+  }
+  #out .p { color: var(--dim); }
+  #out .n { color: #07070b; background: var(--amber); border-radius: 2px; }
+
+  /* guesses */
+  #guesses { display: grid; gap: 5px; }
+  .guess {
+    display: grid; grid-template-columns: 2.6ch 1fr 5.5ch; gap: 8px; align-items: center; width: 100%; min-height: 40px;
+    padding: 4px 8px; text-align: left; background: #0a0a10; border: 1px solid var(--line); border-radius: 6px; font-size: 14px;
+  }
+  .guess .ch { color: var(--text); font-weight: 600; text-align: center; }
+  .guess .bar { height: 14px; background: #14141c; border-radius: 3px; overflow: hidden; }
+  .guess .bar i { display: block; height: 100%; background: var(--blue); }
+  .guess .pc { color: var(--dim); font-size: 12px; text-align: right; }
+  .guess.picked { border-color: var(--amber); }
+  .guess.picked .bar i { background: var(--amber); }
+
+  /* attention */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { min-height: 40px; padding: 6px 12px; font-size: 12px; }
+  .chip[aria-pressed=true] { border-color: var(--amber); color: var(--amber); }
+  #att { white-space: pre-wrap; word-break: break-all; font-size: 15px; line-height: 1.9; }
+  #att span { border-radius: 3px; padding: 1px 0; }
+  footer { margin-top: 14px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
+  footer p { margin: 0; max-width: 90ch; }
+  @media (min-width: 900px) { main { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+  .versus { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  .box { background: #0a0a10; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .box h3 { margin: 0 0 4px; font: 600 11px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  .box.new h3 { color: var(--amber); }
+  .box .txt { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: #cfcfc8; }
+  .box .txt .p { color: var(--dim); }
+  .box .txt .n { color: #07070b; background: var(--amber); border-radius: 2px; }
+  .live .txt { min-height: 9em; max-height: 34dvh; overflow: auto; font-size: 14.5px; }
+  table.score { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.score td, table.score th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  table.score th:first-child, table.score td:first-child { text-align: left; }
+  table.score th { color: var(--dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  table.score tr.hl td { color: var(--amber); }
+  .pick { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  @media (min-width: 700px) { .versus { grid-template-columns: 1fr 1fr; } }
+  .promptrow { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Old versus new</h1>
+  <p class="sub">Two tiny GPTs I wrote from scratch in NumPy. The old one only ever read my articles. The new one learned English from old public-domain books first, then read my articles. Same code, same start, both running live on your device.</p>
+  <p class="facts" id="facts"></p>
+</header>
+
+<main>
+  <div class="col">
+    <section class="panel" aria-label="Same start, both models">
+      <h2>1. Same start, saved from the real runs</h2>
+      <div class="promptrow" id="savedPrompts" role="group" aria-label="Pick a starting phrase"></div>
+      <div class="versus">
+        <div class="box"><h3>Old: only my articles</h3><div class="txt" id="savedOld"></div></div>
+        <div class="box new"><h3>New: English first</h3><div class="txt" id="savedNew"></div></div>
+      </div>
+      <p class="note">Same start, same randomness setting. Nothing here is picked for looking good: these are the first samples each run wrote.</p>
+    </section>
+
+    <section class="panel" aria-label="Scoreboard">
+      <h2>2. The honest scoreboard</h2>
+      <table class="score" id="score"></table>
+      <p class="note" id="scoreNote"></p>
+    </section>
+
+    <section class="panel" aria-label="Training stages of the new model">
+      <h2>3. How the new one got there</h2>
+      <div class="stage"><span class="big" id="stageName"></span><span class="loss" id="stageLoss"></span></div>
+      <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-label="Training stage of the new model">
+      <canvas id="chart" role="img" aria-label="Loss falling through English reading then my articles"></canvas>
+      <p class="note" id="chartNote"></p>
+      <div class="box new" style="margin-top:8px"><h3 id="stageSampleTitle"></h3><div class="txt" id="stageSample"></div></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel" aria-label="Write with both">
+      <h2>4. Type a few words, both carry on</h2>
+      <textarea id="prompt" spellcheck="false" aria-label="Your starting words">The estate </textarea>
+      <div class="row">
+        <button id="go" class="primary" type="button">Continue</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <button id="reset" type="button">Reset</button>
+        <label class="temp">Wild <input id="temp" type="range" min="0.2" max="1.4" step="0.05" value="0.6" aria-label="Randomness"> <span id="tempv">0.60</span></label>
+      </div>
+      <div class="versus live" style="margin-top:10px">
+        <div class="box"><h3>Old</h3><div class="txt" id="outOld"></div></div>
+        <div class="box new"><h3 id="newTitle">New</h3><div class="txt" id="outNew"></div></div>
+      </div>
+      <p class="note" id="unknown"></p>
+    </section>
+
+    <section class="panel" aria-label="Its guesses">
+      <h2>5. Its real top guesses for the next letter</h2>
+      <div class="pick" id="whoPick" role="group" aria-label="Which model to inspect"></div>
+      <div id="guesses"></div>
+      <p class="note">These are the chosen model's actual probabilities. Tap a guess to stop the writing and make that model write that letter instead.</p>
+    </section>
+
+    <section class="panel" aria-label="Attention">
+      <h2>6. What it is looking at</h2>
+      <div class="chips" id="chips" role="group" aria-label="Choose layer and head"></div>
+      <div id="att"></div>
+      <p class="note">Brighter letters are the ones the newest letter pays most attention to, in the layer and head you chose.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p id="honest"></p>
+  <p id="notgood"></p>
+  <p>The new model's English comes from Project Gutenberg books in the public domain (Austen, Melville, Chesterton, Edgeworth and others, via the NLTK data repository). My own writing is used only from articles already published on atlas-systems.uk. Nothing you type leaves your device. Source: atlas-model-lab, NumPy only, hand-written backpropagation checked against finite differences.</p>
+</footer>
+
+<script>/*__ENGINE__*/</script>
+<script>
+const DATA = /*__DATA__*/null;
+(function () {
+  "use strict";
+  const E = window.TinyGPT;
+  const $ = (id) => document.getElementById(id);
+  const show = (c) => (c === "\n" ? "\u21b5" : c === " " ? "\u2423" : c);
+  const pct = (p) => (p >= 0.995 ? "99%+" : p < 0.001 ? "<0.1%" : (p * 100).toFixed(p < 0.1 ? 1 : 0) + "%");
+
+  function makeModel(spec, start) {
+    return {
+      spec, cfg: spec.config, vocab: spec.vocab,
+      index: new Map(Array.from(spec.vocab).map((c, i) => [c, i])),
+      ck: start, cache: new Map(), text: "", promptLength: 0, lastNew: -1, latest: null,
+    };
+  }
+  const models = [
+    makeModel(DATA.models.old, 0),
+    makeModel(DATA.models.new, DATA.models.new.checkpoints.length - 1),
+  ];
+  const OLD = models[0], NEW = models[1];
+  let inspect = 1, timer = null, attLayer = 0, attHead = -1;
+
+  function params(m) {
+    if (!m.cache.has(m.ck)) m.cache.set(m.ck, E.unpack(m.cfg, E.decodeFloat16Base64(m.spec.checkpoints[m.ck].w)));
+    return m.cache.get(m.ck);
+  }
+  function keep(m, raw) {
+    let out = "", dropped = 0;
+    for (const c of raw.replace(/\r/g, "")) { if (m.index.has(c)) out += c; else dropped += 1; }
+    return { out, dropped };
+  }
+
+  /* ---------- chart: loss while the new model trained ---------- */
+  function drawChart() {
+    const canvas = $("chart"), dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const pts = DATA.curve, maxX = pts[pts.length - 1].x;
+    const lo = 1.3, hi = 4.0;
+    const X = (s) => 28 + Math.sqrt(s / maxX) * (w - 36), Y = (v) => 8 + (1 - (Math.min(hi, v) - lo) / (hi - lo)) * (h - 24);
+    g.font = "10px ui-monospace, monospace"; g.strokeStyle = "#23232e"; g.fillStyle = "#8a8a86";
+    for (const v of [2, 3]) { g.beginPath(); g.moveTo(28, Y(v)); g.lineTo(w - 8, Y(v)); g.stroke(); g.fillText(String(v), 6, Y(v) + 3); }
+    const line = (key, color) => { g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Y(p[key])) : g.moveTo(X(p.x), Y(p[key])))); g.stroke(); };
+    line("english_val", "#8a8a86");
+    line("atlas_val", "#5aa9ff");
+    g.setLineDash([3, 4]); g.strokeStyle = "#f5a623"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(28, Y(DATA.oldVal)); g.lineTo(w - 8, Y(DATA.oldVal)); g.stroke();
+    g.strokeStyle = "#8a8a86"; g.beginPath(); g.moveTo(28, Y(DATA.pairVal)); g.lineTo(w - 8, Y(DATA.pairVal)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#f5a623"; g.fillText("old model", w - 62, Y(DATA.oldVal) - 4);
+    g.fillStyle = "#8a8a86"; g.fillText("letter-pair", w - 62, Y(DATA.pairVal) - 4);
+    const x = X(NEW.spec.checkpoints[NEW.ck].x);
+    g.strokeStyle = "#e8e8e0"; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, h - 14); g.stroke();
+    g.fillStyle = "#5aa9ff"; const l1 = "my article (new text)"; g.fillText(l1, 32, h - 3);
+    g.fillStyle = "#8a8a86"; g.fillText("English book (new text)", 32 + g.measureText(l1).width + 12, h - 3);
+  }
+  function stageUI() {
+    const c = NEW.spec.checkpoints[NEW.ck];
+    $("stageName").textContent = c.title;
+    $("stageLoss").textContent = "my article it never saw: " + c.atlas_val.toFixed(2) + " \u00b7 English book it never saw: " + c.english_val.toFixed(2);
+    $("slider").value = String(NEW.ck);
+    $("stageSampleTitle").textContent = "New model, saved sample at this stage";
+    const s = $("stageSample"); s.textContent = "";
+    const p = document.createElement("span"); p.className = "p"; p.textContent = c.sample_prompt;
+    s.append(p, document.createTextNode(c.sample_text));
+    $("newTitle").textContent = "New: " + c.title.toLowerCase();
+    drawChart();
+  }
+
+  /* ---------- writing ---------- */
+  function render(m, id) {
+    const out = $(id); out.textContent = "";
+    const mk = (t, cls) => { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = t; return s; };
+    out.append(mk(m.text.slice(0, m.promptLength), "p"));
+    if (m.lastNew >= m.promptLength && m.lastNew < m.text.length) out.append(mk(m.text.slice(m.promptLength, m.lastNew)), mk(m.text.slice(m.lastNew), "n"));
+    else out.append(mk(m.text.slice(m.promptLength)));
+    out.scrollTop = out.scrollHeight;
+  }
+  function think(m) {
+    const win = m.text.slice(-m.cfg.context);
+    if (!win.length) { m.latest = null; return; }
+    m.latest = { window: win, r: E.forward(m.cfg, params(m), Array.from(win, (c) => m.index.get(c))) };
+  }
+  const probs = (m) => E.probabilities(m.latest.r.logits, Number($("temp").value));
+  function drawGuesses(pickedId) {
+    const m = models[inspect], box = $("guesses"); box.textContent = "";
+    if (!m.latest) return;
+    for (const g of E.topGuesses(probs(m), 8)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "guess" + (g.id === pickedId ? " picked" : "");
+      b.setAttribute("aria-label", "Write " + m.vocab[g.id] + ", " + pct(g.p));
+      b.innerHTML = '<span class="ch"></span><span class="bar"><i></i></span><span class="pc"></span>';
+      b.children[0].textContent = show(m.vocab[g.id]);
+      b.children[1].firstChild.style.width = Math.max(1, g.p * 100) + "%";
+      b.children[2].textContent = pct(g.p);
+      b.addEventListener("click", () => { stop(); push(m, g.id); renderAll(); thinkAll(); });
+      box.append(b);
+    }
+  }
+  function drawChips() {
+    const box = $("chips"); box.textContent = "";
+    const cfg = models[inspect].cfg;
+    attLayer = Math.min(attLayer, cfg.n_layers - 1);
+    const add = (label, layer, head) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label;
+      b.setAttribute("aria-pressed", String(layer === attLayer && head === attHead));
+      b.addEventListener("click", () => { attLayer = layer; attHead = head; drawChips(); drawAttention(); });
+      box.append(b);
+    };
+    for (let l = 0; l < cfg.n_layers; l += 1) add("Layer " + (l + 1) + " avg", l, -1);
+    for (let h = 0; h < cfg.n_heads; h += 1) add("Top layer, head " + (h + 1), cfg.n_layers - 1, h);
+  }
+  function drawAttention() {
+    const m = models[inspect], box = $("att"); box.textContent = "";
+    if (!m.latest) return;
+    if (attHead >= m.cfg.n_heads) attHead = -1;
+    const heads = m.latest.r.attention[attLayer], T = m.latest.window.length, wts = new Float32Array(T);
+    if (attHead < 0) { for (const h of heads) for (let i = 0; i < T; i += 1) wts[i] += h[i] / heads.length; }
+    else wts.set(heads[attHead]);
+    let max = 0; for (const v of wts) if (v > max) max = v;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < T; i += 1) {
+      const s = document.createElement("span"); s.textContent = m.latest.window[i];
+      const a = max > 0 ? wts[i] / max : 0;
+      s.style.background = "rgba(245,166,35," + (0.04 + 0.86 * a).toFixed(3) + ")";
+      s.style.color = a > 0.55 ? "#07070b" : "#e8e8e0";
+      frag.append(s);
+    }
+    box.append(frag);
+  }
+  function drawWho() {
+    const box = $("whoPick"); box.textContent = "";
+    [["Old", 0], ["New", 1]].forEach(([label, i]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Inspect " + label.toLowerCase();
+      b.setAttribute("aria-pressed", String(inspect === i));
+      b.addEventListener("click", () => { inspect = i; drawWho(); drawChips(); drawGuesses(null); drawAttention(); });
+      box.append(b);
+    });
+  }
+  function push(m, id) { m.text += m.vocab[id]; m.lastNew = m.text.length - 1; }
+  function renderAll() { render(OLD, "outOld"); render(NEW, "outNew"); }
+  function thinkAll() { think(OLD); think(NEW); drawGuesses(null); drawAttention(); }
+  function tick() {
+    for (const m of models) { if (!m.latest) { stop(); return; } push(m, E.sample(probs(m), Math.random)); }
+    renderAll();
+    if (NEW.text.length - NEW.promptLength >= 400) { stop(); }
+    thinkAll();
+  }
+  function go() { if (timer) return; $("go").disabled = true; $("stop").disabled = false; timer = setInterval(tick, 110); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } $("go").disabled = false; $("stop").disabled = true; }
+  function reset() {
+    stop();
+    const raw = $("prompt").value, notes = [];
+    for (const m of models) {
+      const f = keep(m, raw); m.text = f.out; m.promptLength = f.out.length; m.lastNew = -1;
+      if (f.dropped) notes.push(f.dropped + " character(s) left out for the " + (m === OLD ? "old" : "new") + " model, which never saw them");
+    }
+    $("unknown").textContent = notes.join(". ");
+    renderAll(); thinkAll();
+  }
+
+  /* ---------- saved side-by-side and scoreboard ---------- */
+  let savedIdx = 0;
+  function drawSaved() {
+    const box = $("savedPrompts"); box.textContent = "";
+    DATA.compare.forEach((c, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip";
+      b.textContent = "\u201c" + c.prompt.trim() + "\u201d"; b.setAttribute("aria-pressed", String(i === savedIdx));
+      b.addEventListener("click", () => { savedIdx = i; drawSaved(); });
+      box.append(b);
+    });
+    const c = DATA.compare[savedIdx];
+    for (const [id, text] of [["savedOld", c.old], ["savedNew", c.new]]) {
+      const el = $(id); el.textContent = "";
+      const p = document.createElement("span"); p.className = "p"; p.textContent = c.prompt;
+      el.append(p, document.createTextNode(text));
+    }
+  }
+  function drawScore() {
+    const s = DATA.score, f = (v) => v.toFixed(2);
+    $("score").innerHTML = "<tr><th>Model</th><th>Article it never saw</th></tr>" +
+      "<tr><td>Guessing</td><td>" + f(s.uniform) + "</td></tr>" +
+      "<tr><td>Letter-pair model</td><td>" + f(s.pair) + "</td></tr>" +
+      "<tr><td>Three-letter model</td><td>" + f(s.triple) + "</td></tr>" +
+      "<tr><td>Old GPT</td><td>" + f(s.old) + "</td></tr>" +
+      "<tr><td>English only, never read my articles</td><td>" + f(s.pretrained) + "</td></tr>" +
+      '<tr class="hl"><td>New GPT</td><td>' + f(s.new) + "</td></tr>";
+    $("scoreNote").textContent = "Loss in nats per letter on the last article, which neither model trained on. Lower is better. The new model's loss is " + ((1 - s.new / s.old) * 100).toFixed(0) + "% lower than the old one's.";
+  }
+
+  $("go").addEventListener("click", () => { if (!OLD.text.length) reset(); go(); });
+  $("stop").addEventListener("click", stop);
+  $("reset").addEventListener("click", reset);
+  $("prompt").addEventListener("input", reset);
+  $("temp").addEventListener("input", () => { $("tempv").textContent = Number($("temp").value).toFixed(2); drawGuesses(null); });
+  $("slider").addEventListener("input", () => { NEW.ck = Number($("slider").value); stageUI(); if (NEW.text.length) { think(NEW); drawGuesses(null); drawAttention(); } });
+  window.addEventListener("resize", drawChart);
+
+  $("facts").textContent = "New: " + DATA.models.new.params.toLocaleString("en-GB") + " parameters \u00b7 " + DATA.englishChars + " letters of public-domain English \u00b7 " + DATA.trainMinutes + " min on a CPU";
+  $("honest").textContent = DATA.honest;
+  $("notgood").textContent = DATA.notGood;
+  $("chartNote").textContent = "Lower is better. First it reads English (left of the step marker " + DATA.preSteps + "), then my articles. Dashed: the old model and a letter-pair model on the same article.";
+  $("slider").max = String(NEW.spec.checkpoints.length - 1);
+  drawSaved(); drawScore(); drawWho(); drawChips(); stageUI(); reset();
+})();
+</script>
+</body>
+</html>

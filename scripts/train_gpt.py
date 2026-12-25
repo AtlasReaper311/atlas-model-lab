@@ -230,14 +230,22 @@ def _window_overlap(sample: str, source: str, width: int) -> float:
 
 
 def memorisation(
-    model: TinyGPT, vocab: CharVocab, train_text: str, val_text: str, test_text: str, seed: int
+    model: TinyGPT,
+    vocab: CharVocab,
+    train_text: str,
+    val_text: str,
+    test_text: str,
+    seed: int,
+    *,
+    n_samples: int = 24,
+    temperatures: tuple[float, ...] = (0.8, 1.0),
 ) -> dict[str, Any]:
     """How much generated text is copied word for word from the training text."""
 
     rng = np.random.default_rng(seed + 99)
-    starts = rng.integers(0, len(train_text) - 8, size=24)
+    starts = rng.integers(0, len(train_text) - 8, size=n_samples)
     out: dict[str, Any] = {}
-    for temperature in (0.8, 1.0):
+    for temperature in temperatures:
         runs, o24, o40 = [], [], []
         for s in starts:
             prompt = train_text[int(s) : int(s) + 6]
