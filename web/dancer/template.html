@@ -130,6 +130,7 @@
 <footer>
   <p id="how"></p>
   <p>The page plays back runs recorded from the real simulation. Nothing is scripted and nothing here is a hand-made animation of a dance. The physics is a soft body with six muscles, a floor and gravity. Source: atlas-model-lab, NumPy only.</p>
+  <p>"As the network heard it" means the dancer was given the hit times that the lab's hearing network found in the film's audio, not the exact times from the generator. Its score is still judged against the exact times, so any mistakes the ears made cost it points.</p>
   <p>Drums are made by code, not recorded. The creature never hears audio: it is given the times of the kicks, snares and hats that already happened. Another part of the lab will turn real audio into the same list, so it can dance to your own music later.</p>
 </footer>
 
@@ -547,7 +548,7 @@
   // A link can open on a chosen moment: #g=index&t=seconds&track=0|1&who=ears|deaf (holds still).
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.has("g")) state.gi = Math.max(0, Math.min(D.gens.length - 1, +hash.get("g")));
-  if (hash.has("track")) state.track = hash.get("track") === "1" ? 1 : 0;
+  if (hash.has("track")) state.track = Math.max(0, Math.min(D.tracks.length - 1, +hash.get("track") || 0));
   if (hash.get("who") === "deaf") state.who = "deaf";
   if (hash.has("t")) { state.t = +hash.get("t"); state.frozen = true; }
   table(); syncUI(); resetPtrs(0);

@@ -36,6 +36,16 @@ def load_snapshots(path: Path) -> tuple[list[int], np.ndarray]:
     return [int(n.split("_")[1]) for n in names], np.stack([data[n] for n in names])
 
 
+def load_window(hits: dict[str, list[float]]) -> Track:
+    """Cut seconds 2 to 18 of the film song, so its first kick lands at 2 s like the others."""
+
+    cut = {
+        k: np.array(sorted(t - 2.0 for t in v if 2.0 <= t < 2.0 + DEMO_SECONDS), dtype=np.float64)
+        for k, v in hits.items()
+    }
+    return Track("film hits", 120.0, DEMO_SECONDS, cut)
+
+
 def encode(frames: np.ndarray) -> str:
     """Frames (steps, points, 2) in metres to little-endian int16 millimetres, base64."""
 
@@ -65,6 +75,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ears", type=Path, required=True, help="folder with snapshots.npz")
     parser.add_argument("--deaf", type=Path, required=True, help="folder with snapshots.npz")
+    parser.add_argument("--heard", help="hit list JSON from the hearing network")
+    parser.add_argument("--truth", help="true hit times JSON logged by the film generator")
     parser.add_argument("--template", type=Path, default=Path("web/dancer/template.html"))
     parser.add_argument("--out", type=Path, default=Path("web/dancer/index.html"))
     parser.add_argument("--results", type=Path, default=Path("docs/dancer-results.json"))
@@ -80,12 +92,27 @@ def main() -> int:
         ("film", "The film song, 120 BPM", film, "familiar style"),
         ("new", "A song it never heard", never, "new style"),
     ]
+    # The film song as the hearing network heard it, scored against the true times.
+    heard_path = Path(args.heard) if args.heard else None
+    scoring: dict[int, Track] = {}
+    if heard_path and args.truth:
+        heard = load_window(json.loads(heard_path.read_text())["hits"])
+        truth_raw = json.loads(Path(args.truth).read_text())["hits"]
+        truth = load_window(
+            {k: [e["t"] for e in truth_raw if e["drum"] == k] for k in ("kick", "snare", "hat")}
+        )
+        demo.append(("heard", "The film song, as the network heard it", heard, "familiar style"))
+        scoring[len(demo) - 1] = truth
     tracks = [d[2] for d in demo]
 
     # Recorded runs for the page.
     runs: dict[str, dict[str, list[dict[str, object]]]] = {"ears": {}, "deaf": {}}
     record = rollout(vectors, tracks, keep_frames=True)
     scores = score_record(record, tracks, len(gens))
+    for j, truth_track in scoring.items():
+        against_truth = score_record(record, [truth_track] * len(tracks), len(gens))
+        for i in range(len(gens)):
+            scores[i * len(tracks) + j] = against_truth[i * len(tracks) + j]
     assert record.frames is not None
     for j, (tid, _, _, _) in enumerate(demo):
         runs["ears"][tid] = []
@@ -100,6 +127,8 @@ def main() -> int:
             )
     record_d = rollout(final_deaf, tracks, deaf=True, keep_frames=True)
     scores_d = score_record(record_d, tracks, 1)
+    for j, truth_track in scoring.items():
+        scores_d[j] = score_record(record_d, [truth_track] * len(tracks), 1)[j]
     assert record_d.frames is not None
     for j, (tid, _, _, _) in enumerate(demo):
         runs["deaf"][tid] = [

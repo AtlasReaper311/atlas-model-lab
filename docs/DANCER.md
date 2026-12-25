@@ -63,3 +63,16 @@ python scripts/build_dancer_page.py --ears runs/ears --deaf runs/ears-off
 ```
 
 Each run takes about 11 minutes on four CPU cores. The saved brains are in `models/dancer/`. `python examples/05_dancing_creature.py` loads them and prints a score.
+
+## Dancing to what the hearing network heard
+
+The film stand-in song (60 s, 120 BPM) was run through the hearing network (PR 21) and the resulting hit list was fed to the creature as its ears. Scored against the exact generator times, kick part of the score, 0 to 100, over the 40 s of drums:
+
+| Ears given | Hearing creature | Ears-off creature |
+| --- | --- | --- |
+| Exact times | 69 | 26 |
+| Times the network heard | 61 | 27 |
+
+With the heard list the creature still lands within 70 ms of 95 percent of the true kicks, with 1.4 extra stomps per bar against 0.5 with exact times. One song, one run. `scripts/build_dancer_page.py --heard ... --truth ...` adds this track to the page.
+
+Choosing your own track in the page is not done: the page replays recorded runs, so a new song needs the physics and the brain ported to JavaScript.
