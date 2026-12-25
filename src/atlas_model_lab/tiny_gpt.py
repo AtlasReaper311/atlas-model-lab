@@ -99,14 +99,16 @@ def softmax(x: Array) -> Array:
 
 
 def gelu(x: Array) -> Array:
-    return 0.5 * x * (1.0 + np.tanh(GELU_C * (x + 0.044715 * x**3)))
+    out: Array = 0.5 * x * (1.0 + np.tanh(GELU_C * (x + 0.044715 * x**3)))
+    return out
 
 
 def gelu_backward(x: Array, upstream: Array) -> Array:
     inner = GELU_C * (x + 0.044715 * x**3)
     t = np.tanh(inner)
     d_inner = GELU_C * (1.0 + 3.0 * 0.044715 * x**2)
-    return upstream * (0.5 * (1.0 + t) + 0.5 * x * (1.0 - t**2) * d_inner)
+    grad: Array = upstream * (0.5 * (1.0 + t) + 0.5 * x * (1.0 - t**2) * d_inner)
+    return grad
 
 
 def layer_norm(
