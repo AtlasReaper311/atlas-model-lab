@@ -21,6 +21,8 @@
 
 Stage 2 adds the multilayer-network primitives needed to make manual backpropagation observable. Stage 3 composes those primitives into a deterministic two-layer classifier that can memorise a bounded synthetic dataset. Stage 4 trains a `784 -> 128 -> 64 -> 10` network on handwritten digits (MNIST) and reports accuracy on 10,000 digits it never saw. The implementation remains NumPy-only.
 
+A side quest, [the dancing creature](docs/DANCER.md), uses the same layers as the brain of a small soft-body creature that learns to keep time with drums by evolution.
+
 The project keeps infrastructure out of the way. There is no API, deployment, database, hosted model, or production runtime. The point is to understand the mathematics and software mechanics beneath the abstractions used elsewhere in Atlas Systems.
 
 ## Start here
@@ -37,6 +39,7 @@ python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
 python examples/04_mnist_digits.py
+python examples/05_dancing_creature.py
 ```
 
 Windows PowerShell:
@@ -49,6 +52,7 @@ python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
 python examples/04_mnist_digits.py
+python examples/05_dancing_creature.py
 ```
 
 The first example learns the relationship `y = 2x + 3` without being given that equation directly.

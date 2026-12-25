@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Teach a creature to dance</title>
+<meta name="claude:search" content="An interactive page about a small creature that learns to dance to drums using a neural network written from scratch in NumPy and trained by evolution. Drag through 150 generations, from flailing to keeping time, with music, a beat strip, honest timing scores and a deaf control. Dark amber instrument look. Similar to evolved virtual creatures and learning-to-walk demos.">
+<style>
+  :root {
+    --bg: #07070b; --panel: #0e0e15; --line: #23232e; --text: #e8e8e0; --dim: #8a8a86;
+    --amber: #f5a623; --blue: #5aa9ff; --green: #4ade80; --red: #ff6b6b;
+    --mono: ui-monospace, "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text);
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(245,166,35,.07), transparent 60%), var(--bg);
+    font: 15px/1.5 var(--mono); min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  header, main, footer { max-width: 1100px; margin: 0 auto; }
+  h1 { font: 400 clamp(30px, 7vw, 50px)/1.05 var(--serif); margin: 0 0 6px; }
+  .sub { margin: 0; color: var(--dim); max-width: 64ch; font-size: 13px; }
+  .facts { margin: 8px 0 12px; font-size: 12px; letter-spacing: .06em; color: var(--amber); text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .stagewrap { position: relative; overflow: hidden; }
+  #stage { display: block; width: 100%; height: clamp(250px, 46dvh, 460px); touch-action: manipulation; }
+  #genbadge {
+    position: absolute; right: 12px; bottom: 10px; font: 400 40px/1 var(--serif); color: rgba(245,166,35,.9);
+    text-shadow: 0 2px 10px #000; pointer-events: none;
+  }
+  #genbadge small { font: 11px var(--mono); letter-spacing: .08em; color: var(--dim); display: block; text-align: right; }
+  #strip { display: block; width: 100%; height: 74px; border-top: 1px solid var(--line); background: #0a0a10; }
+  .controls { display: grid; gap: 12px; padding: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, .chip {
+    font: inherit; font-size: 13px; color: var(--text); background: #14141c; border: 1px solid #34343f;
+    border-radius: 8px; padding: 10px 14px; min-height: 44px; cursor: pointer; letter-spacing: .04em;
+  }
+  button:hover { border-color: var(--amber); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  button.on { background: rgba(245,166,35,.14); border-color: var(--amber); color: var(--amber); }
+  button.big { font-size: 15px; padding: 10px 20px; background: var(--amber); color: #17110a; border-color: var(--amber); font-weight: 600; }
+  button.big.playing { background: #14141c; color: var(--amber); }
+  .slidewrap { display: grid; gap: 6px; }
+  .slidewrap label { font-size: 12px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--amber); background: transparent; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: #5b5b66; margin-top: -8px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 14px; }
+  .readout { padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .num { background: #0a0a10; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .num b { display: block; font: 400 28px/1.1 var(--serif); color: var(--amber); }
+  .num span { font-size: 11px; color: var(--dim); }
+  .say { margin: 0; font-size: 13px; color: var(--text); min-height: 3em; }
+  #chart { display: block; width: 100%; height: 190px; }
+  .legend { font-size: 12px; color: var(--dim); margin: 2px 0 0; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin: 0 4px 0 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--dim); font-weight: 400; }
+  td.good { color: var(--green); }
+  footer { margin-top: 16px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
+  footer p { margin: 0; max-width: 92ch; }
+  .sr { position: absolute; left: -9999px; }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: 1fr 1fr; align-items: start; }
+    #stage { height: clamp(320px, 52dvh, 520px); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Teach a creature to dance</h1>
+  <p class="sub">Nobody told this creature how to dance. A small neural network I wrote from scratch in NumPy steers its legs, head and tail, and it only gets a score for landing on the beat. Drag through the generations and watch it learn.</p>
+  <p class="facts" id="facts"></p>
+</header>
+
+<main>
+  <section class="panel" aria-label="The creature">
+    <div class="stagewrap">
+      <canvas id="stage" role="img" aria-label="A small creature dancing to drums. It flails at generation 0 and keeps time by the last generation."></canvas>
+          <div id="genbadge"><small id="genlabel">generation</small><span id="genbig">0</span></div>
+    </div>
+    <canvas id="strip" role="img" aria-label="Drum hits and the creature's stomps over time"></canvas>
+    <p class="legend" style="padding:6px 12px 0">Drum hits scroll past the line. White tick = a stomp that landed on a kick. Red tick = a stomp that did not.</p>
+    <div class="controls">
+      <div class="row">
+        <button id="music" class="big" type="button">Tap to hear it</button>
+        <button id="feet" type="button" aria-pressed="true" class="on">Hear its feet</button>
+        <button id="learn" type="button">Watch it learn</button>
+      </div>
+      <div class="slidewrap">
+        <label for="gen">Generation</label>
+        <input id="gen" type="range" min="0" max="15" step="1" value="0">
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+      </div>
+      <div class="row" id="trackrow" role="group" aria-label="Song"></div>
+      <div class="row" id="whorow" role="group" aria-label="Which creature">
+        <button id="who-ears" type="button" class="on" aria-pressed="true">The one that can hear</button>
+        <button id="who-deaf" type="button" aria-pressed="false">Same training, ears off</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel readout" aria-label="Scores">
+      <div class="nums">
+        <div class="num"><b id="n-score">0</b><span>timing score out of 100</span></div>
+        <div class="num"><b id="n-hit">0%</b><span>kicks it stomped on</span></div>
+        <div class="num"><b id="n-err">0</b><span>extra stomps per bar</span></div>
+      </div>
+      <p class="say" id="say"></p>
+      <canvas id="chart" role="img" aria-label="Timing score by generation"></canvas>
+      <p class="legend" id="chartnote"></p>
+      <p class="legend"><i style="border-color:#f5a623"></i>hearing creature<i style="border-color:#8a8a86;border-top-style:dashed"></i>ears off<i style="border-color:#ff6b6b;border-top-style:dotted"></i>untrained brains</p>
+    </section>
+    <section class="panel readout" aria-label="Fresh tracks">
+      <div class="say" id="honest"></div>
+      <table id="table"></table>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p id="how"></p>
+  <p>The page plays back runs recorded from the real simulation. Nothing is scripted and nothing here is a hand-made animation of a dance. The physics is a soft body with six muscles, a floor and gravity. Source: atlas-model-lab, NumPy only.</p>
+  <p>Drums are made by code, not recorded. The creature never hears audio: it is given the times of the kicks, snares and hats that already happened. Another part of the lab will turn real audio into the same list, so it can dance to your own music later.</p>
+</footer>
+
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const FPS = D.fps, PTS = 9;
+  const HEAD = 0, FRONT = 1, BACK = 2, TOP = 3, TAIL = 4, FK = 5, FF = 6, BK = 7, BF = 8;
+  const $ = (id) => document.getElementById(id);
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- decode recorded runs ------------------------------------------------
+  function decode(b64) {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Int16Array(bytes.buffer);
+  }
+  for (const who of ["ears", "deaf"])
+    for (const tid of Object.keys(D.runs[who]))
+      for (const r of D.runs[who][tid]) r.f = decode(r.frames);
+
+  const state = { track: 0, gi: 0, who: "ears", t: 0, soundOn: false, feet: true, learning: false, last: 0 };
+  const T = () => D.tracks[state.track];
+  const run = () => {
+    const list = D.runs[state.who][T().id];
+    return state.who === "ears" ? list[state.gi] : list[0];
+  };
+
+  // ---- UI wiring -----------------------------------------------------------
+  $("facts").textContent = D.facts;
+  $("how").textContent = D.how;
+  const gen = $("gen"); gen.max = String(D.gens.length - 1);
+  $("ticks").innerHTML = D.gens.filter((g, i) => [0, 3, 6, 9, 12, D.gens.length - 1].includes(i))
+    .map((g) => "<span>" + g + "</span>").join("");
+  D.tracks.forEach((tr, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = tr.label; b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    if (i === 0) b.className = "on";
+    b.addEventListener("click", () => { state.track = i; restartClock(); syncUI(); });
+    $("trackrow").appendChild(b);
+  });
+  gen.addEventListener("input", () => { state.gi = +gen.value; state.learning = false; $("learn").textContent = "Watch it learn"; syncUI(); });
+  $("who-ears").addEventListener("click", () => { state.who = "ears"; syncUI(); });
+  $("who-deaf").addEventListener("click", () => { state.who = "deaf"; syncUI(); });
+  $("feet").addEventListener("click", () => { state.feet = !state.feet; syncUI(); });
+  $("learn").addEventListener("click", () => {
+    state.learning = !state.learning;
+    if (state.learning) { state.gi = 0; state.who = "ears"; learnNext = 0; }
+    $("learn").textContent = state.learning ? "Stop" : "Watch it learn"; syncUI();
+  });
+  let learnNext = 0;
+
+  function say(rec) {
+    const s = rec.stats, g = D.gens[state.gi];
+    if (state.who === "deaf") return "Same training, same 150 generations, ears switched off. It never knew where the drums were, so it found a trick: stomp nonstop and hit every kick by accident. Look at the wall of red ticks. The extra stomps are why its score stays low.";
+    if (g === 0) return "Generation 0 is a random brain. It has no idea there is music. Watch the legs.";
+    if (s.alive < 0.9) return "It keeps falling over, and that costs it points. Evolution keeps the ones that stay up and move a bit.";
+    if (s.kick < 0.25) return "It is moving more, but its stomps land wherever. Some luck, no rhythm yet.";
+    if (s.kick < 0.5) return "Some stomps now land on the kick. It is starting to follow the drums, and it still throws in extra stomps.";
+    if (s.kick < 0.7) return "It keeps time most of the time, and it is mixing in head nods and tail flicks on other drums.";
+    return "It keeps the beat. Look at the strip below the picture: its stomps (white) sit on the kicks (amber).";
+  }
+
+  function syncUI() {
+    gen.value = String(state.gi);
+    $("genbig").textContent = state.who === "deaf" ? String(D.gens[D.gens.length - 1]) : String(D.gens[state.gi]);
+    $("genlabel").textContent = state.who === "deaf" ? "generation, ears off" : "generation";
+    const r = run();
+    $("n-score").textContent = Math.round(r.stats.kick * 100);
+    $("n-hit").textContent = Math.round(r.stats.hit * 100) + "%";
+    $("n-err").textContent = r.stats.stray.toFixed(1);
+    $("say").textContent = say(r);
+    [...$("trackrow").children].forEach((b, i) => { b.classList.toggle("on", i === state.track); b.setAttribute("aria-pressed", String(i === state.track)); });
+    $("who-ears").classList.toggle("on", state.who === "ears"); $("who-ears").setAttribute("aria-pressed", String(state.who === "ears"));
+    $("who-deaf").classList.toggle("on", state.who === "deaf"); $("who-deaf").setAttribute("aria-pressed", String(state.who === "deaf"));
+    $("feet").classList.toggle("on", state.feet); $("feet").setAttribute("aria-pressed", String(state.feet));
+    $("chartnote").textContent = "Scored on 12 songs it never trained on (" + T().curveLabel + ").";
+    drawChart();
+  }
+
+  // ---- audio: only after a tap --------------------------------------------
+  let ctx = null, master = null, base = 0, ptr = { kick: 0, snare: 0, hat: 0, foot: 0 };
+  function noiseBuf() {
+    const n = ctx.sampleRate * 0.5, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  let nb = null;
+  function kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.32);
+  }
+  function snare(t) {
+    const s = ctx.createBufferSource(); s.buffer = nb;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.2);
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = 190;
+    og.gain.setValueAtTime(0.25, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.12);
+  }
+  function hat(t) {
+    const s = ctx.createBufferSource(); s.buffer = nb;
+    const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7500;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.06);
+  }
+  function foot(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle";
+    o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.06);
+    g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
+  }
+  function resetPtrs(t) {
+    const tr = T();
+    for (const k of ["kick", "snare", "hat"]) { let i = 0; while (i < tr.hits[k].length && tr.hits[k][i] < t - 0.005) i++; ptr[k] = i; }
+    let j = 0; const st = run().strikes; while (j < st.length && st[j] < t - 0.005) j++; ptr.foot = j;
+  }
+  $("music").addEventListener("click", async () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination); nb = noiseBuf();
+    }
+    if (ctx.state === "suspended") await ctx.resume();
+    state.soundOn = !state.soundOn;
+    const btn = $("music");
+    btn.textContent = state.soundOn ? "Sound on. Tap to stop" : "Tap to hear it";
+    btn.classList.toggle("playing", state.soundOn);
+    if (state.soundOn) { restartClock(); }
+  });
+  function restartClock() { state.t = 0; if (ctx) { base = ctx.currentTime + 0.12; state.t = -0.12; } resetPtrs(Math.max(state.t, 0)); }
+  function schedule() {
+    if (!state.soundOn || !ctx) return;
+    const tr = T(), now = ctx.currentTime - base, ahead = now + 0.25;
+    const play = { kick, snare, hat };
+    for (const k of ["kick", "snare", "hat"]) {
+      const a = tr.hits[k];
+      while (ptr[k] < a.length && a[ptr[k]] < ahead) { if (a[ptr[k]] >= now - 0.02) play[k](base + a[ptr[k]]); ptr[k]++; }
+    }
+    const st = run().strikes;
+    while (ptr.foot < st.length && st[ptr.foot] < ahead) { if (state.feet && st[ptr.foot] >= now - 0.02) foot(base + st[ptr.foot]); ptr.foot++; }
+  }
+
+  // ---- drawing -------------------------------------------------------------
+  const stage = $("stage"), sg = stage.getContext("2d");
+  const strip = $("strip"), tg = strip.getContext("2d");
+  const chart = $("chart"), cg = chart.getContext("2d");
+  let dpr = 1;
+  function fit(c) {
+    const r = c.getBoundingClientRect(), w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  }
+
+  function frameAt(r, t) {
+    const n = r.f.length / (PTS * 2);
+    const x = Math.max(0, Math.min(n - 1.001, t * FPS)), i = Math.floor(x), a = x - i;
+    const out = new Float32Array(PTS * 2);
+    for (let k = 0; k < PTS * 2; k++) out[k] = (r.f[i * PTS * 2 + k] * (1 - a) + r.f[(i + 1) * PTS * 2 + k] * a) / 1000;
+    return out;
+  }
+
+  const ears = { l: [0, -0.1], r: [0, -0.1], lv: [0, 0], rv: [0, 0], lastHead: null, hv: [0, 0] };
+  let camx = 0, puffs = [], lastStrikeSeen = -1, flash = 0, blink = 0;
+
+  function drawStage(dt) {
+    fit(stage);
+    const W = stage.width, H = stage.height;
+    sg.setTransform(1, 0, 0, 1, 0, 0);
+    sg.clearRect(0, 0, W, H);
+    const r = run(), tr = T();
+    const tt = Math.max(0, state.t);
+    const f = frameAt(r, tt);
+    const S = Math.min(W / 2.3, H / 1.45);
+    const floorY = H * 0.84;
+    const bx = f[BACK * 2];
+    camx += (bx - camx) * Math.min(1, dt * 3.5);
+    const X = (x) => W * 0.5 + (x - camx) * S - 0.25 * S, Y = (y) => floorY - y * S;
+
+    // floor and soft light
+    const grd = sg.createLinearGradient(0, floorY, 0, H); grd.addColorStop(0, "#14141c"); grd.addColorStop(1, "#0a0a10");
+    sg.fillStyle = grd; sg.fillRect(0, floorY, W, H - floorY);
+    sg.strokeStyle = "rgba(245,166,35,.35)"; sg.lineWidth = 2 * dpr;
+    sg.beginPath(); sg.moveTo(0, floorY); sg.lineTo(W, floorY); sg.stroke();
+    // floor ticks drift opposite to the camera so you can see it travel
+    sg.strokeStyle = "rgba(255,255,255,.06)"; sg.lineWidth = dpr;
+    for (let k = -8; k < 9; k++) {
+      const wx = Math.round(camx) + k * 0.5, sx = X(wx);
+      sg.beginPath(); sg.moveTo(sx, floorY); sg.lineTo(sx - 0.2 * S, H); sg.stroke();
+    }
+    // beat pulse on the floor
+    const sinceKick = lastHit(tr.hits.kick, tt);
+    if (sinceKick >= 0 && sinceKick < 0.25) {
+      const a = (1 - sinceKick / 0.25);
+      const g2 = sg.createRadialGradient(W / 2, floorY, 0, W / 2, floorY, W * 0.45);
+      g2.addColorStop(0, "rgba(245,166,35," + (0.22 * a) + ")"); g2.addColorStop(1, "rgba(245,166,35,0)");
+      sg.fillStyle = g2; sg.fillRect(0, floorY - H * 0.5, W, H * 0.5 + (H - floorY));
+    }
+
+    // shadow
+    const midx = (f[FRONT * 2] + f[BACK * 2]) / 2, midy = (f[FRONT * 2 + 1] + f[BACK * 2 + 1]) / 2;
+    sg.fillStyle = "rgba(0,0,0,.45)";
+    sg.beginPath(); sg.ellipse(X(midx), floorY + 4 * dpr, S * (0.34 - Math.min(0.12, midy * 0.1)), S * 0.045, 0, 0, 7); sg.fill();
+
+    const P = (i, fr) => [X(fr[i * 2]), Y(fr[i * 2 + 1])];
+    const fallen = f[TOP * 2 + 1] < 0.26 || Math.abs(Math.atan2(f[FRONT * 2 + 1] - f[BACK * 2 + 1], f[FRONT * 2] - f[BACK * 2])) > 1.1;
+    const happy = recentOnBeat(tt) < 0.28;
+
+    const fOld = frameAt(r, Math.max(0, tt - 0.1));
+    const col = state.who === "deaf" ? { body: "#9aa3ad", dark: "#4d555e", belly: "#c4cbd2", far: "#3a4048" }
+      : { body: "#f5a623", dark: "#a8650d", belly: "#ffd28a", far: "#7a4a0a" };
+    const limb = (a, b, c, fr, w, color) => {
+      const A = P(a, fr), B = P(b, fr), C = P(c, fr);
+      sg.strokeStyle = color; sg.lineWidth = w * S; sg.lineCap = "round"; sg.lineJoin = "round";
+      sg.beginPath(); sg.moveTo(A[0], A[1]); sg.lineTo(B[0], B[1]); sg.lineTo(C[0], C[1]); sg.stroke();
+      sg.fillStyle = color; sg.beginPath(); sg.ellipse(C[0] + 0.02 * S, C[1] - 0.012 * S, 0.075 * S, 0.04 * S, 0, 0, 7); sg.fill();
+    };
+    // far legs lag behind a little: loose limbs
+    limb(FRONT, FK, FF, fOld, 0.085, col.far);
+    limb(BACK, BK, BF, fOld, 0.085, col.far);
+
+    // tail
+    {
+      const A = P(BACK, f), B = P(TAIL, f);
+      sg.strokeStyle = col.dark; sg.lineWidth = 0.07 * S; sg.lineCap = "round";
+      sg.beginPath(); sg.moveTo(A[0], A[1]); sg.quadraticCurveTo((A[0] + B[0]) / 2 - 0.03 * S, (A[1] + B[1]) / 2 + 0.05 * S, B[0], B[1]); sg.stroke();
+      sg.fillStyle = col.belly; sg.beginPath(); sg.arc(B[0], B[1], 0.062 * S, 0, 7); sg.fill();
+    }
+    // body: a chunky bean around back, top, front
+    {
+      const a = P(BACK, f), b = P(TOP, f), c = P(FRONT, f);
+      const belly = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 0.055 * S];
+      sg.fillStyle = col.body; sg.strokeStyle = col.body; sg.lineJoin = "round"; sg.lineWidth = 0.2 * S;
+      sg.beginPath(); sg.moveTo(a[0], a[1]); sg.lineTo(b[0], b[1]); sg.lineTo(c[0], c[1]); sg.lineTo(belly[0], belly[1]); sg.closePath();
+      sg.fill(); sg.stroke();
+      sg.fillStyle = col.belly; sg.beginPath();
+      sg.ellipse(belly[0], belly[1] - 0.02 * S, 0.17 * S, 0.075 * S, Math.atan2(c[1] - a[1], c[0] - a[0]), 0, 7); sg.fill();
+      // stripes
+      sg.strokeStyle = col.dark; sg.lineWidth = 0.028 * S; sg.lineCap = "round";
+      for (const u of [0.3, 0.5, 0.7]) {
+        const p = [a[0] * (1 - u) + c[0] * u, a[1] * (1 - u) + c[1] * u], q = [b[0] * 0.55 + p[0] * 0.45, b[1] * 0.55 + p[1] * 0.45];
+        sg.beginPath(); sg.moveTo(p[0] + (q[0] - p[0]) * 0.4, p[1] + (q[1] - p[1]) * 0.4); sg.lineTo(q[0], q[1]); sg.stroke();
+      }
+    }
+    // near legs
+    limb(BACK, BK, BF, f, 0.1, col.dark);
+    limb(FRONT, FK, FF, f, 0.1, col.dark);
+
+    // head
+    {
+      const fr = P(FRONT, f), h = P(HEAD, f), top = P(TOP, f);
+      sg.strokeStyle = col.body; sg.lineWidth = 0.13 * S; sg.lineCap = "round";
+      sg.beginPath(); sg.moveTo(fr[0], fr[1]); sg.lineTo(h[0], h[1]); sg.stroke();
+      const hr = 0.15 * S;
+      // ears with spring lag
+      const hv = ears.lastHead ? [(h[0] - ears.lastHead[0]) / Math.max(dt, 0.008), (h[1] - ears.lastHead[1]) / Math.max(dt, 0.008)] : [0, 0];
+      const jolt = [hv[0] - ears.hv[0], hv[1] - ears.hv[1]];
+      ears.lastHead = h; ears.hv = hv;
+      for (const [key, ox] of [["l", -0.075], ["r", 0.085]]) {
+        const e = ears[key], v = ears[key + "v"], rest = [ox * S * 0.6, -0.17 * S];
+        v[0] += (-jolt[0] * 0.18 + (rest[0] - e[0]) * 140 * dt - v[0] * 9 * dt);
+        v[1] += (-jolt[1] * 0.18 + (rest[1] - e[1]) * 140 * dt - v[1] * 9 * dt);
+        e[0] += v[0] * dt; e[1] += v[1] * dt;
+        e[0] = Math.max(-0.2 * S, Math.min(0.2 * S, e[0])); e[1] = Math.max(-0.3 * S, Math.min(0.05 * S, e[1]));
+        sg.fillStyle = col.dark; sg.beginPath();
+        sg.moveTo(h[0] + ox * S, h[1] - hr * 0.55); sg.lineTo(h[0] + ox * S + 0.07 * S, h[1] - hr * 0.5);
+        sg.lineTo(h[0] + ox * S * 0.9 + e[0], h[1] + e[1] - hr * 0.7); sg.closePath(); sg.fill();
+      }
+      sg.fillStyle = col.body; sg.beginPath(); sg.arc(h[0], h[1], hr, 0, 7); sg.fill();
+      // snout
+      sg.fillStyle = col.belly; sg.beginPath(); sg.ellipse(h[0] + hr * 0.62, h[1] + hr * 0.28, hr * 0.5, hr * 0.38, 0, 0, 7); sg.fill();
+      sg.fillStyle = "#17110a"; sg.beginPath(); sg.arc(h[0] + hr * 0.98, h[1] + hr * 0.12, hr * 0.12, 0, 7); sg.fill();
+      // eyes
+      blink = (blink + dt) % 3.4;
+      const ex = h[0] + hr * 0.26, ey = h[1] - hr * 0.16;
+      if (fallen) {
+        sg.strokeStyle = "#17110a"; sg.lineWidth = 0.022 * S; sg.lineCap = "round";
+        const d = hr * 0.16;
+        sg.beginPath(); sg.moveTo(ex - d, ey - d); sg.lineTo(ex + d, ey + d); sg.moveTo(ex + d, ey - d); sg.lineTo(ex - d, ey + d); sg.stroke();
+      } else if (happy) {
+        sg.strokeStyle = "#17110a"; sg.lineWidth = 0.026 * S; sg.lineCap = "round";
+        sg.beginPath(); sg.arc(ex, ey + hr * 0.1, hr * 0.2, Math.PI * 1.1, Math.PI * 1.9); sg.stroke();
+      } else if (blink > 3.25) {
+        sg.strokeStyle = "#17110a"; sg.lineWidth = 0.022 * S;
+        sg.beginPath(); sg.moveTo(ex - hr * 0.2, ey); sg.lineTo(ex + hr * 0.2, ey); sg.stroke();
+      } else {
+        sg.fillStyle = "#fff"; sg.beginPath(); sg.ellipse(ex, ey, hr * 0.26, hr * 0.31, 0, 0, 7); sg.fill();
+        const nextKick = nextHit(tr.hits.kick, tt), look = nextKick > 0 && nextKick - tt < 0.12 ? 0.1 : 0;
+        sg.fillStyle = "#17110a"; sg.beginPath(); sg.arc(ex + hr * (0.08 + look), ey + hr * 0.05, hr * 0.14, 0, 7); sg.fill();
+      }
+      // mouth
+      sg.strokeStyle = "#17110a"; sg.lineWidth = 0.02 * S; sg.lineCap = "round";
+      sg.beginPath();
+      if (happy) { sg.arc(h[0] + hr * 0.62, h[1] + hr * 0.3, hr * 0.26, 0.15, Math.PI - 0.15); }
+      else if (fallen) { sg.moveTo(h[0] + hr * 0.4, h[1] + hr * 0.52); sg.lineTo(h[0] + hr * 0.8, h[1] + hr * 0.48); }
+      else { sg.moveTo(h[0] + hr * 0.42, h[1] + hr * 0.5); sg.quadraticCurveTo(h[0] + hr * 0.62, h[1] + hr * 0.6, h[0] + hr * 0.82, h[1] + hr * 0.48); }
+      sg.stroke();
+    }
+
+    // dust and "on beat" sparks at landings
+    const prev = run().strikes;
+    for (let i = 0; i < prev.length; i++) {
+      if (prev[i] > lastStrikeSeen && prev[i] <= tt) {
+        lastStrikeSeen = prev[i];
+        const fr = frameAt(r, prev[i]), onBeat = nearestDist(tr.hits.kick, prev[i]) <= 0.07;
+        const foot = fr[FF * 2 + 1] < fr[BF * 2 + 1] + 0.05 ? FF : BF;
+        puffs.push({ x: fr[foot * 2], t: 0, good: onBeat });
+        if (onBeat) flash = 1;
+      }
+    }
+    puffs = puffs.filter((p) => (p.t += dt) < 0.5);
+    for (const p of puffs) {
+      const a = 1 - p.t / 0.5, sx = X(p.x);
+      sg.fillStyle = p.good ? "rgba(255,226,160," + (0.5 * a) + ")" : "rgba(180,180,190," + (0.28 * a) + ")";
+      for (const s of [-1, 1]) { sg.beginPath(); sg.arc(sx + s * (0.05 + p.t * 0.5) * S, floorY - 0.03 * S - p.t * 0.12 * S, (0.03 + p.t * 0.08) * S, 0, 7); sg.fill(); }
+      if (p.good) {
+        sg.strokeStyle = "rgba(255,255,255," + a + ")"; sg.lineWidth = 2 * dpr; sg.beginPath(); sg.arc(sx, floorY, (0.08 + p.t * 0.7) * S, Math.PI, 0); sg.stroke();
+      }
+    }
+    flash = Math.max(0, flash - dt * 4);
+  }
+
+  function lastHit(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) lo = m + 1; else hi = m; } return lo ? t - arr[lo - 1] : -1; }
+  function nextHit(arr, t) { for (let i = 0; i < arr.length; i++) if (arr[i] > t) return arr[i]; return -1; }
+  function nearestDist(arr, t) { let d = 9; for (const a of arr) { const x = Math.abs(a - t); if (x < d) d = x; if (a > t + 1) break; } return d; }
+  function recentOnBeat(t) {
+    const st = run().strikes, tr = T(); let best = 9;
+    for (let i = st.length - 1; i >= 0; i--) { if (st[i] > t) continue; if (t - st[i] > 0.4) break; if (nearestDist(tr.hits.kick, st[i]) <= 0.07) { best = t - st[i]; break; } }
+    return best;
+  }
+
+  function drawStrip() {
+    fit(strip);
+    const W = strip.width, H = strip.height, tr = T(), t = Math.max(0, state.t);
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, W, H);
+    const span = 5.0, nowX = W * 0.3, px = (u) => nowX + (u - t) / span * (W - nowX - 6 * dpr) * 1.0;
+    const rowsY = { hat: H * 0.22, snare: H * 0.5, kick: H * 0.78 };
+    tg.font = (10 * dpr) + "px ui-monospace, Menlo, monospace"; tg.fillStyle = "#5b5b66";
+    tg.fillText("hat", 4 * dpr, rowsY.hat + 3 * dpr); tg.fillText("snare", 4 * dpr, rowsY.snare + 3 * dpr); tg.fillText("kick", 4 * dpr, rowsY.kick + 3 * dpr);
+    tg.strokeStyle = "rgba(255,255,255,.06)"; tg.lineWidth = dpr;
+    for (const k of ["hat", "snare", "kick"]) { tg.beginPath(); tg.moveTo(38 * dpr, rowsY[k]); tg.lineTo(W, rowsY[k]); tg.stroke(); }
+    const colors = { kick: "#f5a623", snare: "#5aa9ff", hat: "#8a8a86" }, radii = { kick: 6, snare: 5, hat: 3 };
+    for (const k of ["hat", "snare", "kick"]) for (const a of tr.hits[k]) {
+      const x = px(a); if (x < 36 * dpr || x > W) continue;
+      tg.fillStyle = colors[k]; tg.globalAlpha = a < t ? 0.35 : 1;
+      tg.beginPath(); tg.arc(x, rowsY[k], radii[k] * dpr, 0, 7); tg.fill();
+    }
+    tg.globalAlpha = 1;
+    // stomps already made: white ticks across the kick row
+    for (const s of run().strikes) {
+      if (s > t) break; const x = px(s); if (x < 36 * dpr) continue;
+      const good = nearestDist(tr.hits.kick, s) <= 0.07;
+      tg.strokeStyle = good ? "#fff" : "rgba(255,107,107,.8)"; tg.lineWidth = 2 * dpr;
+      tg.beginPath(); tg.moveTo(x, rowsY.kick - 13 * dpr); tg.lineTo(x, rowsY.kick + 13 * dpr); tg.stroke();
+    }
+    // now line
+    tg.strokeStyle = "rgba(245,166,35," + (0.5 + 0.5 * flash) + ")"; tg.lineWidth = 2 * dpr;
+    tg.beginPath(); tg.moveTo(nowX, 4 * dpr); tg.lineTo(nowX, H - 4 * dpr); tg.stroke();
+  }
+
+  function drawChart() {
+    fit(chart);
+    const W = chart.width, H = chart.height, pad = { l: 34 * dpr, r: 10 * dpr, t: 10 * dpr, b: 22 * dpr };
+    cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, W, H);
+    const gx = (i) => pad.l + (i / (D.gens.length - 1)) * (W - pad.l - pad.r), gy = (v) => H - pad.b - v * (H - pad.t - pad.b);
+    cg.font = (10 * dpr) + "px ui-monospace, Menlo, monospace"; cg.fillStyle = "#5b5b66"; cg.strokeStyle = "rgba(255,255,255,.07)"; cg.lineWidth = dpr;
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) { cg.beginPath(); cg.moveTo(pad.l, gy(v)); cg.lineTo(W - pad.r, gy(v)); cg.stroke(); cg.fillText(String(Math.round(v * 100)), 4 * dpr, gy(v) + 3 * dpr); }
+    const cur = D.curve[T().id];
+    const line = (vals, color, dash) => {
+      cg.strokeStyle = color; cg.lineWidth = 2 * dpr; cg.setLineDash(dash.map((d) => d * dpr)); cg.beginPath();
+      vals.forEach((v, i) => { const x = gx(i), y = gy(v); if (i) cg.lineTo(x, y); else cg.moveTo(x, y); }); cg.stroke(); cg.setLineDash([]);
+    };
+    cg.strokeStyle = "#ff6b6b"; cg.setLineDash([2 * dpr, 4 * dpr]); cg.beginPath(); cg.moveTo(pad.l, gy(cur.random)); cg.lineTo(W - pad.r, gy(cur.random)); cg.stroke();
+    cg.strokeStyle = "#8a8a86"; cg.setLineDash([6 * dpr, 4 * dpr]); cg.beginPath(); cg.moveTo(pad.l, gy(cur.deaf)); cg.lineTo(W - pad.r, gy(cur.deaf)); cg.stroke(); cg.setLineDash([]);
+    line(cur.ears, "#f5a623", []);
+    const x = state.who === "ears" ? gx(state.gi) : gx(D.gens.length - 1);
+    cg.strokeStyle = "rgba(255,255,255,.5)"; cg.lineWidth = dpr; cg.beginPath(); cg.moveTo(x, pad.t); cg.lineTo(x, H - pad.b); cg.stroke();
+    const yv = state.who === "ears" ? cur.ears[state.gi] : cur.deaf;
+    cg.fillStyle = state.who === "ears" ? "#f5a623" : "#c4cbd2"; cg.beginPath(); cg.arc(x, gy(yv), 5 * dpr, 0, 7); cg.fill();
+    cg.fillStyle = "#5b5b66"; cg.fillText("generation", W / 2 - 24 * dpr, H - 5 * dpr);
+    cg.fillText("timing score by generation", pad.l + 4 * dpr, pad.t + 8 * dpr);
+  }
+
+  // ---- table of honest numbers --------------------------------------------
+  function table() {
+    const rows = D.summary.rows, cols = ["Timing score", "Kicks stomped", "Off by (ms)", "Extra stomps per bar", "Stayed up"];
+    let h = "<tr><th></th>" + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr>";
+    for (const r of rows) h += "<tr><td>" + r.label + "</td><td" + (r.good ? " class=good" : "") + ">" + r.score + "</td><td>" + r.hit + "</td><td>" + r.err + "</td><td>" + r.stray + "</td><td>" + r.alive + "</td></tr>";
+    $("table").innerHTML = h;
+    $("honest").innerHTML = D.summary.text;
+  }
+
+  // ---- main loop -----------------------------------------------------------
+  function frame(ts) {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dt = Math.min(0.05, (ts - state.last) / 1000 || 0.016); state.last = ts;
+    if (state.soundOn && ctx) { state.t = ctx.currentTime - base; }
+    else if (!reduce && !state.frozen) state.t += dt;
+    if (state.t >= T().duration) {
+      state.t = -0.0; if (ctx && state.soundOn) base = ctx.currentTime; lastStrikeSeen = -1; resetPtrs(0); puffs = [];
+      if (state.learning) {
+        state.gi = Math.min(D.gens.length - 1, state.gi + 1); syncUI();
+        if (state.gi >= D.gens.length - 1) { state.learning = false; $("learn").textContent = "Watch it learn"; }
+      }
+    }
+    if (state.t < lastStrikeSeen) lastStrikeSeen = -1;
+    schedule();
+    drawStage(dt); drawStrip();
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener("resize", () => { dpr = Math.min(window.devicePixelRatio || 1, 2.5); drawChart(); });
+  // A link can open on a chosen moment: #g=index&t=seconds&track=0|1&who=ears|deaf (holds still).
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.has("g")) state.gi = Math.max(0, Math.min(D.gens.length - 1, +hash.get("g")));
+  if (hash.has("track")) state.track = hash.get("track") === "1" ? 1 : 0;
+  if (hash.get("who") === "deaf") state.who = "deaf";
+  if (hash.has("t")) { state.t = +hash.get("t"); state.frozen = true; }
+  table(); syncUI(); resetPtrs(0);
+  requestAnimationFrame((ts) => { state.last = ts; requestAnimationFrame(frame); });
+  // debug hook for tests
+  window.__dancer = { state, syncUI, restartClock };
+})();
+</script>
+</body>
+</html>

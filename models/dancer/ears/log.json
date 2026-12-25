@@ -1,0 +1,491 @@
+{
+ "config": {
+  "generations": 150,
+  "pairs": 48,
+  "tracks_per_generation": 3,
+  "sigma": 0.08,
+  "learning_rate": 0.04,
+  "weight_decay": 0.005,
+  "seed": 2026,
+  "deaf": false,
+  "snapshot_at": [
+   0,
+   1,
+   2,
+   3,
+   5,
+   8,
+   12,
+   18,
+   26,
+   36,
+   48,
+   62,
+   80,
+   100,
+   125,
+   150
+  ]
+ },
+ "log": [
+  {
+   "generation": 0.0,
+   "seen_fitness": 0.15815334468888928,
+   "seen_kick_hit_rate": 0.5,
+   "unseen_fitness": 0.16373780840354055,
+   "unseen_kick_hit_rate": 0.29365079365079366,
+   "unseen_kick_error_ms": 167.65948244644989,
+   "alive": 0.9988095238095238
+  },
+  {
+   "generation": 3.0,
+   "seen_fitness": 0.2794226825301653,
+   "seen_kick_hit_rate": 0.9361111111111112,
+   "unseen_fitness": 0.27937049609087694,
+   "unseen_kick_hit_rate": 0.947089947089947,
+   "unseen_kick_error_ms": 27.414996587929135,
+   "alive": 1.0
+  },
+  {
+   "generation": 6.0,
+   "seen_fitness": 0.2698193554010732,
+   "seen_kick_hit_rate": 0.9333333333333332,
+   "unseen_fitness": 0.264980257185323,
+   "unseen_kick_hit_rate": 0.9656084656084656,
+   "unseen_kick_error_ms": 23.396862118666736,
+   "alive": 1.0
+  },
+  {
+   "generation": 9.0,
+   "seen_fitness": 0.270702323532909,
+   "seen_kick_hit_rate": 0.8555555555555555,
+   "unseen_fitness": 0.25956160868302064,
+   "unseen_kick_hit_rate": 0.7619047619047619,
+   "unseen_kick_error_ms": 48.43590457625563,
+   "alive": 1.0
+  },
+  {
+   "generation": 12.0,
+   "seen_fitness": 0.2724130610233734,
+   "seen_kick_hit_rate": 0.7888888888888889,
+   "unseen_fitness": 0.2511657994040776,
+   "unseen_kick_hit_rate": 0.7698412698412698,
+   "unseen_kick_error_ms": 59.721699446010355,
+   "alive": 1.0
+  },
+  {
+   "generation": 15.0,
+   "seen_fitness": 0.2757844188712693,
+   "seen_kick_hit_rate": 0.8777777777777779,
+   "unseen_fitness": 0.276414709131783,
+   "unseen_kick_hit_rate": 0.8465608465608465,
+   "unseen_kick_error_ms": 42.41428765238316,
+   "alive": 1.0
+  },
+  {
+   "generation": 18.0,
+   "seen_fitness": 0.3256005992805473,
+   "seen_kick_hit_rate": 0.9361111111111112,
+   "unseen_fitness": 0.32339833476884366,
+   "unseen_kick_hit_rate": 0.9338624338624338,
+   "unseen_kick_error_ms": 25.375047304872073,
+   "alive": 1.0
+  },
+  {
+   "generation": 21.0,
+   "seen_fitness": 0.32044750232984953,
+   "seen_kick_hit_rate": 0.9499999999999998,
+   "unseen_fitness": 0.3091108085840546,
+   "unseen_kick_hit_rate": 0.947089947089947,
+   "unseen_kick_error_ms": 24.97069903084957,
+   "alive": 1.0
+  },
+  {
+   "generation": 24.0,
+   "seen_fitness": 0.33952953658401847,
+   "seen_kick_hit_rate": 0.9222222222222222,
+   "unseen_fitness": 0.33612278972975407,
+   "unseen_kick_hit_rate": 0.9153439153439153,
+   "unseen_kick_error_ms": 29.15382677287471,
+   "alive": 1.0
+  },
+  {
+   "generation": 27.0,
+   "seen_fitness": 0.31770365618939966,
+   "seen_kick_hit_rate": 0.8277777777777778,
+   "unseen_fitness": 0.3459848065852165,
+   "unseen_kick_hit_rate": 0.8862433862433862,
+   "unseen_kick_error_ms": 59.318575233362395,
+   "alive": 1.0
+  },
+  {
+   "generation": 30.0,
+   "seen_fitness": 0.35015062175093375,
+   "seen_kick_hit_rate": 0.8722222222222221,
+   "unseen_fitness": 0.38765173537876435,
+   "unseen_kick_hit_rate": 0.9338624338624338,
+   "unseen_kick_error_ms": 29.112820716830697,
+   "alive": 1.0
+  },
+  {
+   "generation": 33.0,
+   "seen_fitness": 0.42186983965212277,
+   "seen_kick_hit_rate": 0.9222222222222222,
+   "unseen_fitness": 0.438088014480539,
+   "unseen_kick_hit_rate": 0.8518518518518517,
+   "unseen_kick_error_ms": 39.25954997383591,
+   "alive": 1.0
+  },
+  {
+   "generation": 36.0,
+   "seen_fitness": 0.40703013212268574,
+   "seen_kick_hit_rate": 0.8305555555555556,
+   "unseen_fitness": 0.40912264008767335,
+   "unseen_kick_hit_rate": 0.8042328042328042,
+   "unseen_kick_error_ms": 58.63738507848794,
+   "alive": 1.0
+  },
+  {
+   "generation": 39.0,
+   "seen_fitness": 0.36531400239738804,
+   "seen_kick_hit_rate": 0.7999999999999999,
+   "unseen_fitness": 0.36675256584746735,
+   "unseen_kick_hit_rate": 0.753968253968254,
+   "unseen_kick_error_ms": 61.078520477016774,
+   "alive": 1.0
+  },
+  {
+   "generation": 42.0,
+   "seen_fitness": 0.3608969184438238,
+   "seen_kick_hit_rate": 0.7583333333333333,
+   "unseen_fitness": 0.33517341847382814,
+   "unseen_kick_hit_rate": 0.7301587301587301,
+   "unseen_kick_error_ms": 75.731325668669,
+   "alive": 1.0
+  },
+  {
+   "generation": 45.0,
+   "seen_fitness": 0.36657668576499036,
+   "seen_kick_hit_rate": 0.811111111111111,
+   "unseen_fitness": 0.4091888848315934,
+   "unseen_kick_hit_rate": 0.8994708994708995,
+   "unseen_kick_error_ms": 44.106858517886145,
+   "alive": 1.0
+  },
+  {
+   "generation": 48.0,
+   "seen_fitness": 0.3981619644344872,
+   "seen_kick_hit_rate": 0.8555555555555556,
+   "unseen_fitness": 0.37265466059358116,
+   "unseen_kick_hit_rate": 0.8783068783068783,
+   "unseen_kick_error_ms": 36.921694753775135,
+   "alive": 1.0
+  },
+  {
+   "generation": 51.0,
+   "seen_fitness": 0.4002180954779971,
+   "seen_kick_hit_rate": 0.8083333333333332,
+   "unseen_fitness": 0.36396569233574105,
+   "unseen_kick_hit_rate": 0.7592592592592592,
+   "unseen_kick_error_ms": 52.035792574639835,
+   "alive": 1.0
+  },
+  {
+   "generation": 54.0,
+   "seen_fitness": 0.3914370229173468,
+   "seen_kick_hit_rate": 0.7472222222222222,
+   "unseen_fitness": 0.4222185822325421,
+   "unseen_kick_hit_rate": 0.8174603174603176,
+   "unseen_kick_error_ms": 44.548081640813656,
+   "alive": 1.0
+  },
+  {
+   "generation": 57.0,
+   "seen_fitness": 0.3973751515294342,
+   "seen_kick_hit_rate": 0.85,
+   "unseen_fitness": 0.4935483972564108,
+   "unseen_kick_hit_rate": 0.8862433862433862,
+   "unseen_kick_error_ms": 31.0268191847142,
+   "alive": 1.0
+  },
+  {
+   "generation": 60.0,
+   "seen_fitness": 0.47355163494639624,
+   "seen_kick_hit_rate": 0.9361111111111112,
+   "unseen_fitness": 0.44096506428010285,
+   "unseen_kick_hit_rate": 0.8624338624338623,
+   "unseen_kick_error_ms": 57.20773239570249,
+   "alive": 1.0
+  },
+  {
+   "generation": 63.0,
+   "seen_fitness": 0.434265608830658,
+   "seen_kick_hit_rate": 0.8861111111111111,
+   "unseen_fitness": 0.48487923336075345,
+   "unseen_kick_hit_rate": 0.9285714285714285,
+   "unseen_kick_error_ms": 39.89983607778117,
+   "alive": 1.0
+  },
+  {
+   "generation": 66.0,
+   "seen_fitness": 0.4811015867966057,
+   "seen_kick_hit_rate": 0.9194444444444444,
+   "unseen_fitness": 0.5085990896889157,
+   "unseen_kick_hit_rate": 0.9259259259259259,
+   "unseen_kick_error_ms": 31.669349401179222,
+   "alive": 1.0
+  },
+  {
+   "generation": 69.0,
+   "seen_fitness": 0.4486260796880801,
+   "seen_kick_hit_rate": 0.8583333333333334,
+   "unseen_fitness": 0.49900446519824593,
+   "unseen_kick_hit_rate": 0.8941798941798943,
+   "unseen_kick_error_ms": 32.017900877550126,
+   "alive": 1.0
+  },
+  {
+   "generation": 72.0,
+   "seen_fitness": 0.45460118471463434,
+   "seen_kick_hit_rate": 0.8583333333333334,
+   "unseen_fitness": 0.468557763926636,
+   "unseen_kick_hit_rate": 0.806878306878307,
+   "unseen_kick_error_ms": 60.147902315822314,
+   "alive": 1.0
+  },
+  {
+   "generation": 75.0,
+   "seen_fitness": 0.4625553577831732,
+   "seen_kick_hit_rate": 0.9527777777777778,
+   "unseen_fitness": 0.49048304722637664,
+   "unseen_kick_hit_rate": 0.9682539682539683,
+   "unseen_kick_error_ms": 28.474166694718225,
+   "alive": 1.0
+  },
+  {
+   "generation": 78.0,
+   "seen_fitness": 0.4614782115535459,
+   "seen_kick_hit_rate": 0.9388888888888888,
+   "unseen_fitness": 0.49275269575869557,
+   "unseen_kick_hit_rate": 0.9497354497354498,
+   "unseen_kick_error_ms": 31.920919514904607,
+   "alive": 1.0
+  },
+  {
+   "generation": 81.0,
+   "seen_fitness": 0.4613081746861099,
+   "seen_kick_hit_rate": 0.8805555555555555,
+   "unseen_fitness": 0.5490831607117107,
+   "unseen_kick_hit_rate": 0.8518518518518517,
+   "unseen_kick_error_ms": 59.359708795799314,
+   "alive": 1.0
+  },
+  {
+   "generation": 84.0,
+   "seen_fitness": 0.49045181034471,
+   "seen_kick_hit_rate": 0.875,
+   "unseen_fitness": 0.5220621325949454,
+   "unseen_kick_hit_rate": 0.8994708994708995,
+   "unseen_kick_error_ms": 52.46375503267753,
+   "alive": 1.0
+  },
+  {
+   "generation": 87.0,
+   "seen_fitness": 0.4493845809379074,
+   "seen_kick_hit_rate": 0.7333333333333334,
+   "unseen_fitness": 0.4732439192810507,
+   "unseen_kick_hit_rate": 0.8148148148148149,
+   "unseen_kick_error_ms": 62.7735649665476,
+   "alive": 1.0
+  },
+  {
+   "generation": 90.0,
+   "seen_fitness": 0.5178734349824126,
+   "seen_kick_hit_rate": 0.9277777777777777,
+   "unseen_fitness": 0.494532164379102,
+   "unseen_kick_hit_rate": 0.8492063492063492,
+   "unseen_kick_error_ms": 61.087445924538635,
+   "alive": 1.0
+  },
+  {
+   "generation": 93.0,
+   "seen_fitness": 0.49098835635073795,
+   "seen_kick_hit_rate": 0.8722222222222222,
+   "unseen_fitness": 0.5045798626325214,
+   "unseen_kick_hit_rate": 0.9285714285714285,
+   "unseen_kick_error_ms": 28.24595575222148,
+   "alive": 1.0
+  },
+  {
+   "generation": 96.0,
+   "seen_fitness": 0.49131663900269706,
+   "seen_kick_hit_rate": 0.8555555555555555,
+   "unseen_fitness": 0.5122621350126777,
+   "unseen_kick_hit_rate": 0.8809523809523809,
+   "unseen_kick_error_ms": 50.13969600435761,
+   "alive": 1.0
+  },
+  {
+   "generation": 99.0,
+   "seen_fitness": 0.4276006542013752,
+   "seen_kick_hit_rate": 0.736111111111111,
+   "unseen_fitness": 0.48082206684787265,
+   "unseen_kick_hit_rate": 0.7830687830687829,
+   "unseen_kick_error_ms": 69.68785414900715,
+   "alive": 1.0
+  },
+  {
+   "generation": 102.0,
+   "seen_fitness": 0.4562722059550797,
+   "seen_kick_hit_rate": 0.7388888888888889,
+   "unseen_fitness": 0.502522507858938,
+   "unseen_kick_hit_rate": 0.746031746031746,
+   "unseen_kick_error_ms": 69.68492150196415,
+   "alive": 1.0
+  },
+  {
+   "generation": 105.0,
+   "seen_fitness": 0.44227244068069416,
+   "seen_kick_hit_rate": 0.7444444444444445,
+   "unseen_fitness": 0.542575382115563,
+   "unseen_kick_hit_rate": 0.8968253968253967,
+   "unseen_kick_error_ms": 44.72636107974456,
+   "alive": 1.0
+  },
+  {
+   "generation": 108.0,
+   "seen_fitness": 0.43716596523836654,
+   "seen_kick_hit_rate": 0.75,
+   "unseen_fitness": 0.5287215851209434,
+   "unseen_kick_hit_rate": 0.9021164021164022,
+   "unseen_kick_error_ms": 32.594943810482754,
+   "alive": 1.0
+  },
+  {
+   "generation": 111.0,
+   "seen_fitness": 0.45787286492285006,
+   "seen_kick_hit_rate": 0.7916666666666666,
+   "unseen_fitness": 0.5076182560601736,
+   "unseen_kick_hit_rate": 0.8492063492063492,
+   "unseen_kick_error_ms": 64.96287523856466,
+   "alive": 0.9952380952380953
+  },
+  {
+   "generation": 114.0,
+   "seen_fitness": 0.48903166207764803,
+   "seen_kick_hit_rate": 0.8833333333333333,
+   "unseen_fitness": 0.5277718499907457,
+   "unseen_kick_hit_rate": 0.8148148148148148,
+   "unseen_kick_error_ms": 50.78798950979422,
+   "alive": 1.0
+  },
+  {
+   "generation": 117.0,
+   "seen_fitness": 0.48293365910212915,
+   "seen_kick_hit_rate": 0.8805555555555555,
+   "unseen_fitness": 0.5241950666227247,
+   "unseen_kick_hit_rate": 0.8994708994708995,
+   "unseen_kick_error_ms": 56.22195496882245,
+   "alive": 1.0
+  },
+  {
+   "generation": 120.0,
+   "seen_fitness": 0.48875654907086624,
+   "seen_kick_hit_rate": 0.8722222222222222,
+   "unseen_fitness": 0.5250768360717349,
+   "unseen_kick_hit_rate": 0.9021164021164022,
+   "unseen_kick_error_ms": 42.54758283580372,
+   "alive": 1.0
+  },
+  {
+   "generation": 123.0,
+   "seen_fitness": 0.5171002488367906,
+   "seen_kick_hit_rate": 0.9222222222222222,
+   "unseen_fitness": 0.5065491027801724,
+   "unseen_kick_hit_rate": 0.8492063492063492,
+   "unseen_kick_error_ms": 55.22832314812297,
+   "alive": 1.0
+  },
+  {
+   "generation": 126.0,
+   "seen_fitness": 0.4786623708016083,
+   "seen_kick_hit_rate": 0.7805555555555556,
+   "unseen_fitness": 0.5123453999584621,
+   "unseen_kick_hit_rate": 0.8809523809523809,
+   "unseen_kick_error_ms": 42.32278906464382,
+   "alive": 1.0
+  },
+  {
+   "generation": 129.0,
+   "seen_fitness": 0.47954926465099,
+   "seen_kick_hit_rate": 0.8277777777777778,
+   "unseen_fitness": 0.5140147256385813,
+   "unseen_kick_hit_rate": 0.8042328042328042,
+   "unseen_kick_error_ms": 60.85885246286269,
+   "alive": 1.0
+  },
+  {
+   "generation": 132.0,
+   "seen_fitness": 0.48313685518318034,
+   "seen_kick_hit_rate": 0.8611111111111112,
+   "unseen_fitness": 0.5219212619947536,
+   "unseen_kick_hit_rate": 0.8359788359788359,
+   "unseen_kick_error_ms": 49.51170151671416,
+   "alive": 1.0
+  },
+  {
+   "generation": 135.0,
+   "seen_fitness": 0.4507428428868976,
+   "seen_kick_hit_rate": 0.7583333333333333,
+   "unseen_fitness": 0.5392326499970369,
+   "unseen_kick_hit_rate": 0.8835978835978836,
+   "unseen_kick_error_ms": 34.599446316238456,
+   "alive": 1.0
+  },
+  {
+   "generation": 138.0,
+   "seen_fitness": 0.49780546109122037,
+   "seen_kick_hit_rate": 0.8861111111111111,
+   "unseen_fitness": 0.5316405430197203,
+   "unseen_kick_hit_rate": 0.8333333333333334,
+   "unseen_kick_error_ms": 49.18854931386278,
+   "alive": 1.0
+  },
+  {
+   "generation": 141.0,
+   "seen_fitness": 0.4655532610312039,
+   "seen_kick_hit_rate": 0.9166666666666666,
+   "unseen_fitness": 0.5609033731490843,
+   "unseen_kick_hit_rate": 0.917989417989418,
+   "unseen_kick_error_ms": 35.970599065837234,
+   "alive": 1.0
+  },
+  {
+   "generation": 144.0,
+   "seen_fitness": 0.48983378084408996,
+   "seen_kick_hit_rate": 0.8611111111111112,
+   "unseen_fitness": 0.5227781565531263,
+   "unseen_kick_hit_rate": 0.917989417989418,
+   "unseen_kick_error_ms": 37.28628653440709,
+   "alive": 1.0
+  },
+  {
+   "generation": 147.0,
+   "seen_fitness": 0.5015514765888772,
+   "seen_kick_hit_rate": 0.9194444444444446,
+   "unseen_fitness": 0.5008127049622456,
+   "unseen_kick_hit_rate": 0.8174603174603176,
+   "unseen_kick_error_ms": 49.30567668662923,
+   "alive": 1.0
+  },
+  {
+   "generation": 150.0,
+   "seen_fitness": 0.5531614982515366,
+   "seen_kick_hit_rate": 0.9527777777777778,
+   "unseen_fitness": 0.5600780529924594,
+   "unseen_kick_hit_rate": 0.9497354497354498,
+   "unseen_kick_error_ms": 30.327778134795764,
+   "alive": 1.0
+  }
+ ]
+}
