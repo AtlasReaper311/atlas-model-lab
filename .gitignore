@@ -20,3 +20,4 @@ Thumbs.db
 .vscode/
 .cache/
 web/tiny-gpt/index.html
+web/dist/
