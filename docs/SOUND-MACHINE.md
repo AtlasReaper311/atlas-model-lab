@@ -77,10 +77,11 @@ against 300 fresh code-made drums it never saw (5th, 25th, 50th, 75th, 95th perc
 | length (ms) | 115, 179, 248, 337, 408 | 114, 169, 249, 349, 416 |
 | brightness (Hz) | 54, 67, 79, 98, 139 | 54, 68, 84, 106, 141 |
 
-Snares and hats match as closely on length and brightness (see the report). The average
+Snares and hats are close on length and brightness too (see the report). The average
 spectrum of each family matches the code-made drums to within a few decibels
-(`docs/sound-machine/average-spectra.png`). Network hats carry 18 dB per Hz of energy below
-300 Hz against 27 for code-made hats, which is 40 dB under the hat's main energy.
+(`docs/sound-machine/average-spectra.png`). Network hats have a little more energy below 300 Hz
+than code-made hats (about -18 dB there against -27 dB), still roughly 40 dB under the hat's
+main energy at +23 dB.
 
 **A second opinion.** The hearing network (draft PR 21, never trained on anything from here)
 was given each sound alone and asked what it heard:
