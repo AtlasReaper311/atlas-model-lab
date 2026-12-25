@@ -19,7 +19,7 @@
 
 `atlas-model-lab` is an experimental learning repository for implementing neural networks and transformer models from first principles. The first lab is deliberately tiny: one trainable linear unit that learns a relationship from examples using gradient descent.
 
-Stage 2 adds the multilayer-network primitives needed to make manual backpropagation observable. Stage 3 composes those primitives into a deterministic two-layer classifier that can memorise a bounded synthetic dataset. The implementation remains NumPy-only.
+Stage 2 adds the multilayer-network primitives needed to make manual backpropagation observable. Stage 3 composes those primitives into a deterministic two-layer classifier that can memorise a bounded synthetic dataset. Stage 4 trains a `784 -> 128 -> 64 -> 10` network on handwritten digits (MNIST) and reports accuracy on 10,000 digits it never saw. The implementation remains NumPy-only.
 
 The project keeps infrastructure out of the way. There is no API, deployment, database, hosted model, or production runtime. The point is to understand the mathematics and software mechanics beneath the abstractions used elsewhere in Atlas Systems.
 
@@ -36,6 +36,7 @@ python -m pip install -e '.[dev]'
 python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
+python examples/04_mnist_digits.py
 ```
 
 Windows PowerShell:
@@ -47,6 +48,7 @@ python -m pip install -e ".[dev]"
 python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
+python examples/04_mnist_digits.py
 ```
 
 The first example learns the relationship `y = 2x + 3` without being given that equation directly.
@@ -58,7 +60,8 @@ atlas-model-lab/
 ├── examples/
 │   ├── 01_linear_neuron.py
 │   ├── 02_multilayer_primitives.py
-│   └── 03_synthetic_classification.py
+│   ├── 03_synthetic_classification.py
+│   └── 04_mnist_digits.py
 ├── src/
 │   └── atlas_model_lab/
 │       ├── __init__.py
@@ -66,19 +69,25 @@ atlas-model-lab/
 │       ├── gradient_check.py
 │       ├── layers.py
 │       ├── linear.py
-│       └── losses.py
+│       ├── losses.py
+│       └── mnist.py
 ├── tests/
 │   ├── test_classification.py
 │   ├── test_gradient_check.py
 │   ├── test_layers.py
 │   ├── test_linear.py
-│   └── test_losses.py
+│   ├── test_losses.py
+│   └── test_mnist.py
+├── models/
+│   ├── mnist-mlp.npz
+│   └── mnist-mlp-evaluation.json
 ├── docs/
 │   ├── REPOSITORY-DECISION.md
 │   └── ROADMAP.md
 ├── scripts/
 │   ├── publish-repository.sh
 │   ├── publish-repository.ps1
+│   ├── train_mnist.py
 │   └── validate.py
 ├── .github/
 │   ├── dependabot.yml
@@ -147,6 +156,24 @@ Run the Stage 3 experiment with:
 python examples/03_synthetic_classification.py
 ```
 
+## What Stage 4 contains
+
+Stage 4 asks whether a network trained on examples can read digits it has never seen.
+
+- **Data:** MNIST, downloaded on demand from a pinned URL and checked against a pinned SHA-256. The dataset is not committed (CC BY-SA 3.0, LeCun and Cortes).
+- **Split:** the 60,000 training images are split by a seeded permutation into 55,000 for training and 5,000 for validation. The 10,000 test images are read once, after training.
+- **Network:** `784 -> 128 -> 64 -> 10`, ReLU between layers, He-normal initialisation, 109,386 parameters, built from the Stage 2 `Dense` and `ReLU` classes with hand-written backward passes.
+- **Training:** mini-batch gradient descent, learning rate 0.1, batch size 64, 20 epochs, seed 2026. One run with these settings, no search over hyperparameters.
+- **Result:** 97.47% on the 10,000 test digits (253 wrong) and 97.10% on validation, in about 28 seconds on a CPU. The loaded model artifact produced these numbers, not the live training object. Details and the confusion matrix are in `models/mnist-mlp-evaluation.json`.
+
+Run it with:
+
+```bash
+python examples/04_mnist_digits.py
+```
+
+Retrain and rewrite the artifact with `python scripts/train_mnist.py`. Add `--record DIR` to also write every training step, weight snapshots and the worst mistakes as JSON for visualisation. `models/mnist-mlp.npz` is a local experiment artifact, not a deployed model.
+
 ## Validation
 
 After installing the development dependencies:
@@ -183,7 +210,7 @@ The intended public classification must be registered through current `atlas-inf
 
 ## Roadmap
 
-The full learning and applied-ML programme is in [docs/ROADMAP.md](docs/ROADMAP.md). Stages 1-3 are implemented; Stage 4 (MNIST) is next. Later stages cover optimisers, controlled experiments, a tiny Transformer and a GPT-2-style decoder. The roadmap specifies data provenance, reproducibility and acceptance gates rather than treating a successful training run as production suitability.
+The full learning and applied-ML programme is in [docs/ROADMAP.md](docs/ROADMAP.md). Stages 1-4 are implemented; Stage 5 (optimisers) is next. Later stages cover optimisers, controlled experiments, a tiny Transformer and a GPT-2-style decoder. The roadmap specifies data provenance, reproducibility and acceptance gates rather than treating a successful training run as production suitability.
 
 A separate [SPECULAR Neural State Engine roadmap](docs/SPECULAR-NEURAL-STATE-ENGINE-ROADMAP.md) describes a proposed long-term application: a small, evidence-backed model that interprets machine telemetry over time for Ramone while **preserving raw SPECULAR readings and the existing deterministic detector**. The proposed model would not replace Ramone's LLM. It is **planning only**: no training data capture, private data, inference service, tool integration, model deployment or live verification is implemented by these documents.
 

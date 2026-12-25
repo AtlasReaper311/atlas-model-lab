@@ -23,7 +23,7 @@ Start here for the specialised plan: [SPECULAR Neural State Engine roadmap](SPEC
 | Stage 1: linear unit | Implemented on main | Preserve regression tests |
 | Stage 2: multilayer primitives | Implemented on main | Preserve gradient checks |
 | Stage 3: bounded synthetic classifier | Implemented on main | Preserve deterministic memorisation gate |
-| Stage 4: MNIST | Planned; no Stage 4 implementation identified | Dataset and experiment design, then PR |
+| Stage 4: MNIST | Implemented in this change: 97.47% on 10,000 held-out digits | Preserve the reproducible run and checksum gate |
 | Stages 5-8 | Planned; no implementation claimed | Stage-specific evidence below |
 | Interactive Model Lab | Concept only | Design, accessibility, data/publication boundary |
 | NSE-0 to NSE-7 | Proposed applied track, not implemented here | Current source/runtime audit and separate approvals |
@@ -85,7 +85,7 @@ The sequence is an **ordering of dependencies, not an automatic schedule or appr
 
 **Exit gate:** deterministic runs intentionally memorise the bounded dataset and reduce loss. **100% training accuracy on eight examples is not proof of unseen-data performance.**
 
-### Stage 4: MNIST image classification [NEXT]
+### Stage 4: MNIST image classification [IMPLEMENTED]
 
 **Question:** can a classifier trained on examples correctly identify **unseen** handwritten digit images?
 

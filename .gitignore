@@ -18,3 +18,4 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+.cache/
