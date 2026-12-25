@@ -122,3 +122,16 @@ data/hearing/                  true hit times, and the hit list for the film tra
 user-sounds/                   your own sounds (ignored by git)
 web/hearing/                   the page
 ```
+
+## Loading songs in the browser: resampling
+
+The network is trained on audio made at 22,050 Hz and never passed through a resampler. Letting the browser do the
+conversion (decoding in a 22,050 Hz `AudioContext`) gives a picture with more energy near 10 kHz than the Python path.
+On four fresh songs plus the film track, F1 (kick, snare, hat) was .921, .930, .746 in Python and .924, .906, .719 through
+the browser's own resampling. The page now decodes at the browser's native rate and calls `resample` in
+`web/hearing/engine.js`, a port of `data.resample` (129-tap Hann sinc low-pass, then linear interpolation). It matches
+Python to about 4e-5, and the same four songs score .921, .930, .746 through that path.
+
+I could not reproduce a drop to 18 to 66 percent confidence on the film snares in my harness; the browser path was
+more confident there, not less. Any page that drops in a song should use `resample` from `engine.js`, not a 22,050 Hz
+context or a box average.

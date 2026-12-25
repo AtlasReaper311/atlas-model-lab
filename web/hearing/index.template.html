@@ -141,13 +141,18 @@
     return out;
   }
 
-  function resampleTo(buffer) { // fold to mono, then bring to 22,050 Hz if the browser did not
+  // Files and recordings are decoded at the browser's own rate, then brought to 22,050 Hz with the
+  // same filter the Python code uses. Letting decodeAudioData resample (by creating a 22,050 Hz
+  // context) gave a different, less filtered picture and changed what the network heard.
+  let decoder = null;
+  function decodeContext() {
+    if (!decoder) { const AC = window.AudioContext || window.webkitAudioContext; decoder = new AC(); }
+    return decoder;
+  }
+  function resampleTo(buffer) {
     const channels = buffer.numberOfChannels, length = buffer.length, mono = new Float32Array(length);
     for (let c = 0; c < channels; c += 1) { const data = buffer.getChannelData(c); for (let i = 0; i < length; i += 1) mono[i] += data[i] / channels; }
-    if (Math.abs(buffer.sampleRate - E.SAMPLE_RATE) < 1) return mono;
-    const ratio = buffer.sampleRate / E.SAMPLE_RATE, out = new Float32Array(Math.floor(length / ratio)), width = Math.max(1, Math.round(ratio));
-    for (let i = 0; i < out.length; i += 1) { let sum = 0, n = 0; const centre = Math.floor(i * ratio); for (let k = 0; k < width; k += 1) { const j = centre + k; if (j < length) { sum += mono[j]; n += 1; } } out[i] = n ? sum / n : 0; }
-    return out;
+    return E.resample(mono, buffer.sampleRate);
   }
 
   function setSound(samples, name) {
@@ -179,7 +184,7 @@
   $("file").addEventListener("change", async (event) => {
     const file = event.target.files[0]; if (!file) return;
     try {
-      const buffer = await audioContext().decodeAudioData(await file.arrayBuffer());
+      const buffer = await decodeContext().decodeAudioData(await file.arrayBuffer());
       const mono = resampleTo(buffer);
       setSound(mono.subarray(0, E.SAMPLE_RATE * 90), file.name);
     } catch (error) { $("status").textContent = "That file could not be read as audio here."; }
@@ -197,7 +202,7 @@
         stream.getTracks().forEach((t) => t.stop()); clearTimeout(timer);
         $("record").textContent = "Record 4 s"; $("record").classList.remove("live"); recorder = null;
         try {
-          const buffer = await audioContext().decodeAudioData(await new Blob(pieces).arrayBuffer());
+          const buffer = await decodeContext().decodeAudioData(await new Blob(pieces).arrayBuffer());
           setSound(resampleTo(buffer), "Your recording");
         } catch (error) { $("status").textContent = "The recording could not be decoded."; }
       };

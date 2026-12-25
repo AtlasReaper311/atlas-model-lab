@@ -44,3 +44,10 @@ test("patches and drum probabilities match Python within 0.001", () => {
   }
   assert.ok(compared >= 12);
 });
+
+test("resampling a 48 kHz signal matches Python within 1e-5", () => {
+  const item = check.resample, out = E.resample(pcm(item.pcm16), item.rate);
+  assert.equal(out.length, item.length);
+  item.head.forEach((v, i) => assert.ok(Math.abs(out[i] - v) < 1e-5, `head ${i}`));
+  item.middle.forEach((v, i) => assert.ok(Math.abs(out[10000 + i] - v) < 1e-5, `middle ${i}`));
+});

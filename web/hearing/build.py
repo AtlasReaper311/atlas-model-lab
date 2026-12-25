@@ -31,6 +31,7 @@ from atlas_model_lab.hearing import (  # noqa: E402
     pick_onsets,
     synth,  # noqa: E402
 )
+from atlas_model_lab.hearing.data import resample as load_resample  # noqa: E402
 from atlas_model_lab.hearing.features import change_grid  # noqa: E402
 
 
@@ -150,9 +151,24 @@ def main() -> None:
                     "probabilities": net.probabilities(patches).round(6).tolist() if onsets else [],
                 }
             )
+        tone = np.arange(48000) / 48000.0
+        signal = 0.4 * np.sin(2 * np.pi * 3000.0 * tone) + 0.1 * rng.standard_normal(48000)
+        signal16 = (np.clip(signal, -1, 1) * 32767).astype("<i2")
+        reference = load_resample(signal16.astype(np.float64) / 32768.0, 48000)
+        resample_case = {
+            "pcm16": base64.b64encode(signal16.tobytes()).decode("ascii"),
+            "rate": 48000,
+            "length": int(reference.size),
+            "head": reference[:300].round(7).tolist(),
+            "middle": reference[10000:10300].round(7).tolist(),
+        }
         (HERE / "test" / "check.json").write_text(
             json.dumps(
-                {"weights": base64.b64encode(block.tobytes()).decode("ascii"), "cases": cases}
+                {
+                    "weights": base64.b64encode(block.tobytes()).decode("ascii"),
+                    "cases": cases,
+                    "resample": resample_case,
+                }
             )
         )
         print("wrote web/hearing/test/check.json")
