@@ -1,0 +1,4 @@
+# Your own sounds never go into git. Everything in this folder is ignored except this file and the README.
+*
+!.gitignore
+!README.md

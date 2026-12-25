@@ -1,0 +1,26 @@
+{
+  "kick": {
+    "true": 283,
+    "heard": 311,
+    "right": 283,
+    "precision": 0.91,
+    "recall": 1.0,
+    "f1": 0.9529
+  },
+  "snare": {
+    "true": 158,
+    "heard": 184,
+    "right": 158,
+    "precision": 0.8587,
+    "recall": 1.0,
+    "f1": 0.924
+  },
+  "hat": {
+    "true": 811,
+    "heard": 697,
+    "right": 652,
+    "precision": 0.9354,
+    "recall": 0.8039,
+    "f1": 0.8647
+  }
+}

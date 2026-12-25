@@ -1,0 +1,41 @@
+{
+  "config": {
+    "learning_rate": 0.1,
+    "batch_size": 64,
+    "epochs": 40,
+    "seed": 2026,
+    "train_pictures": 36000
+  },
+  "validation": {
+    "kick": {
+      "precision": 0.9864,
+      "recall": 0.6808
+    },
+    "snare": {
+      "precision": 0.9452,
+      "recall": 0.8074
+    },
+    "hat": {
+      "precision": 0.921,
+      "recall": 0.8528
+    },
+    "exact_match": 0.7437
+  },
+  "same_family_test": {
+    "kick": {
+      "precision": 0.9943,
+      "recall": 0.7064
+    },
+    "snare": {
+      "precision": 0.9329,
+      "recall": 0.7791
+    },
+    "hat": {
+      "precision": 0.9195,
+      "recall": 0.8581
+    },
+    "exact_match": 0.7303
+  },
+  "parameters": 123267,
+  "used_user_sounds": false
+}

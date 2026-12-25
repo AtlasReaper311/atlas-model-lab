@@ -1,0 +1,65 @@
+{
+  "tolerance_ms": 40.0,
+  "threshold": 0.5,
+  "drums": [
+    {
+      "drum": "kick",
+      "true": 98,
+      "heard": 122,
+      "right": 97,
+      "precision": 0.7951,
+      "recall": 0.9898,
+      "f1": 0.8818,
+      "median_error_ms": 2.9
+    },
+    {
+      "drum": "snare",
+      "true": 113,
+      "heard": 82,
+      "right": 60,
+      "precision": 0.7317,
+      "recall": 0.531,
+      "f1": 0.6154,
+      "median_error_ms": 2.25
+    },
+    {
+      "drum": "hat",
+      "true": 375,
+      "heard": 196,
+      "right": 139,
+      "precision": 0.7092,
+      "recall": 0.3707,
+      "f1": 0.4869,
+      "median_error_ms": 2.0
+    }
+  ],
+  "what_was_heard": {
+    "kick": {
+      "hat+kick": 48,
+      "kick": 14,
+      "hat+kick+snare": 15,
+      "kick+snare": 20,
+      "snare": 1
+    },
+    "snare": {
+      "hat+kick+snare": 13,
+      "kick+snare": 20,
+      "hat+kick": 3,
+      "snare": 12,
+      "kick": 1,
+      "nothing": 6,
+      "hat": 42,
+      "hat+snare": 16
+    },
+    "hat": {
+      "hat": 68,
+      "hat+snare": 8,
+      "nothing": 179,
+      "hat+kick": 48,
+      "kick": 19,
+      "hat+kick+snare": 15,
+      "kick+snare": 20,
+      "snare": 18
+    }
+  }
+}
