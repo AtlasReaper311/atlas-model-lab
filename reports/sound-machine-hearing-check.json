@@ -4,29 +4,29 @@
   "network": {
     "kick": {
       "called_what_it_is": 1.0,
-      "called_only_that": 1.0
+      "called_only_that": 0.973
     },
     "snare": {
-      "called_what_it_is": 0.96,
-      "called_only_that": 0.811
+      "called_what_it_is": 0.62,
+      "called_only_that": 0.351
     },
     "hat": {
-      "called_what_it_is": 1.0,
-      "called_only_that": 1.0
+      "called_what_it_is": 0.987,
+      "called_only_that": 0.865
     }
   },
   "code-made": {
     "kick": {
-      "called_what_it_is": 0.987,
-      "called_only_that": 0.919
+      "called_what_it_is": 1.0,
+      "called_only_that": 0.973
     },
     "snare": {
-      "called_what_it_is": 0.847,
-      "called_only_that": 0.757
+      "called_what_it_is": 0.84,
+      "called_only_that": 0.649
     },
     "hat": {
       "called_what_it_is": 1.0,
-      "called_only_that": 1.0
+      "called_only_that": 0.973
     }
   }
 }

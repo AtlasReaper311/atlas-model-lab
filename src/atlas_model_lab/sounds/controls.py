@@ -26,7 +26,13 @@ FloatArray = npt.NDArray[np.float64]
 
 # (descriptor index, label, unit) per family; indices follow representation.DESCRIPTORS.
 CONTROL_SETS: dict[str, tuple[tuple[int, str, str], ...]] = {
-    "kick": ((0, "Pitch", "hz"), (1, "Length", "ms"), (4, "Click", "db"), (2, "Grit", "hz")),
+    "kick": (
+        (0, "Pitch", "hz"),
+        (1, "Length", "ms"),
+        (3, "Weight", "db"),
+        (4, "Click", "db"),
+        (2, "Grit", "hz"),
+    ),
     "snare": (
         (0, "Tone", "hz"),
         (1, "Length", "ms"),
@@ -34,7 +40,12 @@ CONTROL_SETS: dict[str, tuple[tuple[int, str, str], ...]] = {
         (2, "Brightness", "hz"),
         (3, "Body", "db"),
     ),
-    "hat": ((1, "Length", "ms"), (2, "Brightness", "hz"), (4, "Attack", "db")),
+    "hat": (
+        (1, "Length", "ms"),
+        (2, "Brightness", "hz"),
+        (5, "Metal", "pct"),
+        (4, "Attack", "db"),
+    ),
 }
 LOG_DESCRIPTORS = (0, 1, 2)
 WILD = 2
@@ -69,8 +80,8 @@ def decode_hits(
     features = model.decode(codes, one_hot)
     sounds = np.empty((codes.shape[0], LENGTH))
     for row in range(codes.shape[0]):
-        raw = rep.render_tone(*rep.unscale_tone(features[row, : rep.N_TONE])) + rep.render_air(
-            rep.unscale_map(features[row, rep.N_TONE :].reshape(rep.N_STEPS, rep.N_BANDS)), rng
+        raw = rep.render_with_noise(
+            features[row], rng.standard_normal(LENGTH), rng.uniform(0.8, 1.45)
         )
         sounds[row] = raw / (np.max(np.abs(raw)) + 1e-12)
     return features, sounds

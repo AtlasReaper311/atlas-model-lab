@@ -171,14 +171,15 @@
     for (let i = 0; i < Z; i += 1) code[i] = generator.gauss() * spread;
     return code;
   }
+  function stretchFor(seed) { return 0.8 + 0.65 * E.rng((seed ^ 0x9e3779b9) >>> 0).uniform(); }
   function makeVoice(family, seed) {
     const generator = E.rng(seed);
-    return { family, seed, code: randomCode(generator, 0.85), audio: null, buffer: null, spec: null, levels: null };
+    return { family, seed, code: randomCode(generator, 1.0), stretch: stretchFor(seed), audio: null, buffer: null, spec: null, levels: null };
   }
   function renderVoice(voice) {
     const family = [0, 0, 0]; family[voice.family] = 1;
     const features = E.decode(model, voice.code, Float64Array.from(family));
-    voice.audio = E.render(features, E.makeNoise(voice.seed));
+    voice.audio = E.render(features, E.makeNoise(voice.seed), voice.stretch);
     voice.levels = E.levels(voice.audio);
     voice.spec = null;
     voice.buffer = null;
@@ -217,6 +218,7 @@
   function pretty(value, unit) {
     if (unit === "hz") return value >= 1000 ? (value / 1000).toFixed(1) + " kHz" : Math.round(value) + " Hz";
     if (unit === "ms") return Math.round(value * 1000) + " ms";
+    if (unit === "pct") return Math.round(Math.max(0, Math.min(1, value)) * 100) + "%";
     return value.toFixed(1) + " dB";
   }
   function buildSliders() {
@@ -344,7 +346,7 @@
   function restore() {
     try { const raw = localStorage.getItem(STORE_KEY); if (raw) state.kept = JSON.parse(raw).filter((k) => k && k.code && k.code.length === Z); } catch (e) { state.kept = []; }
   }
-  function keptVoice(item) { const voice = { family: item.family, seed: item.seed, code: Float64Array.from(item.code), audio: null, buffer: null, spec: null, levels: null }; renderVoice(voice); return voice; }
+  function keptVoice(item) { const voice = { family: item.family, seed: item.seed, stretch: stretchFor(item.seed), code: Float64Array.from(item.code), audio: null, buffer: null, spec: null, levels: null }; renderVoice(voice); return voice; }
   function nameFor(family) { const n = state.kept.filter((k) => k.family === family).length + 1; return FAMILIES[family] + "-" + String(n).padStart(2, "0"); }
   function drawKept() {
     const host = $("kept"); host.textContent = "";

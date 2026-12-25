@@ -20,7 +20,7 @@ check.cases.forEach((item, index) => {
   family[item.family] = 1;
   const features = E.decode(model, Float64Array.from(item.code), Float64Array.from(family));
   features.forEach((value, i) => { worstFeature = Math.max(worstFeature, Math.abs(value - item.features[i])); });
-  const audio = E.render(features, Float64Array.from(item.noise));
+  const audio = E.render(features, Float64Array.from(item.noise), item.stretch);
   audio.forEach((value, i) => { worstAudio = Math.max(worstAudio, Math.abs(value - item.audio[i])); });
   console.log(`case ${index}: decoded and rendered ${audio.length} samples`);
 });

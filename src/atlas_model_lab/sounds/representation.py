@@ -47,7 +47,13 @@ TONE_DB_CENTRE = -35.0
 TONE_DB_SPREAD = 25.0
 TONE_FLOOR_DB = -70.0
 TONE_GATE_DB = -66.0  # below this the tone is switched off (4 dB fade up to it)
+TONE_DRIVE_CENTRE = np.log(2.0)
+TONE_DRIVE_SPREAD = 1.0
 TONE_START_PHASE = np.pi / 3
+RING_CENTRE = 0.3
+RING_SPREAD = 0.3
+RING_GAIN = 3.0  # the network averages ring toward the middle, so it is turned up on the way out
+METAL_RATIOS = (205.3, 304.4, 369.6, 522.7, 540.0, 800.0)
 TONE_ATTACK = 0.0005
 PITCH_MIN_HZ = 20.0
 PITCH_MAX_HZ = 450.0
@@ -55,7 +61,8 @@ SPLIT_START_HZ = 260.0  # below this the weight is all "low"; above SPLIT_END_HZ
 SPLIT_END_HZ = 400.0
 OUTPUT_PEAK = 0.89  # -1 dBFS
 
-N_TONE = 2 * TONE_STEPS
+N_CURVES = 3 * TONE_STEPS  # pitch, loudness, drive
+N_TONE = N_CURVES + 1  # and one number for how metallic the air is
 N_HIGH = N_BANDS * N_STEPS
 N_FEATURES = N_TONE + N_HIGH
 
@@ -201,8 +208,17 @@ def _smooth(values: FloatArray, width: int = 9) -> FloatArray:
     return out
 
 
-def tone_curves(low: FloatArray) -> tuple[FloatArray, FloatArray]:
-    """Pitch (ln Hz) and loudness (dB) of the strongest tone at the 32 tone points.
+def _drive_table() -> tuple[FloatArray, FloatArray]:
+    """For a sine squashed by ``tanh(d sin) / tanh(d)``: its RMS (peak is 1) for each ``d``."""
+
+    drive = np.geomspace(0.1, 14.0, 80)
+    theta = np.linspace(0.0, 2.0 * np.pi, 512, endpoint=False)
+    shaped = np.tanh(drive[:, None] * np.sin(theta)[None, :]) / np.tanh(drive)[:, None]
+    return np.sqrt(np.mean(shaped**2, axis=1)), drive
+
+
+def tone_curves(low: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """Pitch (ln Hz), loudness (dB) and drive (ln d) of the strongest tone at the 32 points.
 
     The analytic signal (a signal plus its 90 degree twin, made with an FFT) turns a wave
     into a rotating arrow: the arrow's length is the loudness and how fast it turns is the
@@ -223,6 +239,15 @@ def tone_curves(low: FloatArray) -> tuple[FloatArray, FloatArray]:
     power = _smooth(amplitude**2)
     pitch = _smooth(amplitude**2 * turn) / (power + 1e-12)
     loudness = np.sqrt(power)
+    # a pure sine has RMS 0.707 of its peak; a squashed one has more. That ratio gives the drive.
+    width = 21  # about one period of a 70 Hz note
+    padded = np.pad(
+        np.abs(low), [(0, 0)] * (low.ndim - 1) + [(width // 2, width // 2)], mode="edge"
+    )
+    peak = np.max(np.stack([padded[..., k : k + low.shape[-1]] for k in range(width)]), axis=0)
+    ratio = np.sqrt(_smooth(low**2, width)) / (peak + 1e-9)
+    table_rms, table_drive = _drive_table()
+    drive = np.log(np.interp(ratio, table_rms, table_drive))
     flat = pitch.reshape(-1, pitch.shape[-1])
     strong = loudness.reshape(-1, loudness.shape[-1]) > 10 ** (-55.0 / 20.0)
     positions = np.arange(flat.shape[-1])
@@ -243,30 +268,71 @@ def tone_curves(low: FloatArray) -> tuple[FloatArray, FloatArray]:
         )
 
     db = np.clip(20.0 * np.log10(at(loudness) + 1e-9), TONE_FLOOR_DB, None)
-    return np.asarray(np.log(at(pitch)), dtype=np.float64), np.asarray(db, dtype=np.float64)
+    held = np.where(
+        at(loudness) > 10 ** (-45.0 / 20.0), at(drive), np.log(2.0)
+    )  # no tone, no drive to speak of
+    return (
+        np.asarray(np.log(at(pitch)), dtype=np.float64),
+        np.asarray(db, dtype=np.float64),
+        np.asarray(held, dtype=np.float64),
+    )
 
 
-def scale_tone(log_pitch: FloatArray, db: FloatArray) -> FloatArray:
+def scale_tone(
+    log_pitch: FloatArray, db: FloatArray, log_drive: FloatArray, ring: FloatArray
+) -> FloatArray:
     return np.concatenate(
         [
             (log_pitch - TONE_PITCH_CENTRE) / TONE_PITCH_SPREAD,
             (db - TONE_DB_CENTRE) / TONE_DB_SPREAD,
+            (log_drive - TONE_DRIVE_CENTRE) / TONE_DRIVE_SPREAD,
+            ((ring - RING_CENTRE) / RING_SPREAD)[..., None],
         ],
         axis=-1,
     )
 
 
-def unscale_tone(values: FloatArray) -> tuple[FloatArray, FloatArray]:
-    pitch = values[..., :TONE_STEPS] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE
-    db = values[..., TONE_STEPS : 2 * TONE_STEPS] * TONE_DB_SPREAD + TONE_DB_CENTRE
-    return np.asarray(pitch, dtype=np.float64), np.asarray(db, dtype=np.float64)
+def unscale_tone(values: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
+    """Pitch (ln Hz), loudness (dB), drive (ln d) curves and the ring amount (0 to 1)."""
+
+    n = TONE_STEPS
+    pitch = values[..., :n] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE
+    db = values[..., n : 2 * n] * TONE_DB_SPREAD + TONE_DB_CENTRE
+    drive = values[..., 2 * n : 3 * n] * TONE_DRIVE_SPREAD + TONE_DRIVE_CENTRE
+    ring = np.clip(values[..., 3 * n] * RING_SPREAD + RING_CENTRE, 0.0, 1.0)
+    return (
+        np.asarray(pitch, dtype=np.float64),
+        np.asarray(db, dtype=np.float64),
+        np.asarray(drive, dtype=np.float64),
+        np.asarray(ring, dtype=np.float64),
+    )
+
+
+def ring_amount(sounds: FloatArray) -> FloatArray:
+    """How metallic the sound is: 0 for hiss, towards 1 for sharp spectral lines.
+
+    Looks at 2 to 14 kHz in the first 150 ms. Noise has a spectrum with a flatness of about
+    0.56; a few sharp partials push it far lower. Quiet sounds in that range count as 0.
+    """
+
+    size = 8192
+    count = int(0.15 * SAMPLE_RATE)
+    taper = np.hanning(count)
+    power = np.abs(np.fft.rfft(sounds[..., :count] * taper, size, axis=-1)) ** 2
+    hertz = np.fft.rfftfreq(size, 1.0 / SAMPLE_RATE)
+    band = power[..., (hertz >= 2000.0) & (hertz <= 14000.0)]
+    mean = band.mean(axis=-1) + 1e-18
+    flatness = np.exp(np.mean(np.log(band + 1e-18), axis=-1)) / mean
+    ring = np.clip((-10.0 * np.log10(flatness) - 2.5) / 12.0, 0.0, 1.0)
+    quiet = 10.0 * np.log10(mean / size) < -75.0
+    return np.asarray(np.where(quiet, 0.0, ring), dtype=np.float64)
 
 
 def analyse(sounds: FloatArray) -> FloatArray:
     """Features for one sound (22,016) or a batch (n, 22,016): tone curves then air map."""
 
     low, air = split(sounds)
-    tone = scale_tone(*tone_curves(low))
+    tone = scale_tone(*tone_curves(low), ring_amount(sounds))
     high = scale_map(air_map_db(air))
     lead = low.shape[:-1]
     return np.concatenate([tone, high.reshape(*lead, N_HIGH)], axis=-1)
@@ -276,13 +342,19 @@ def loss_weights(features: FloatArray) -> FloatArray:
     """Per-number weights for training: pitch only counts where there is a tone to have a pitch."""
 
     weights = np.ones_like(features)
-    _, db = unscale_tone(features[..., :N_TONE])
-    weights[..., :TONE_STEPS] = np.clip((db + 55.0) / 25.0, 0.0, 1.0)
+    _, db, _, _ = unscale_tone(features[..., :N_TONE])
+    mask = np.clip((db + 55.0) / 25.0, 0.0, 1.0)
+    weights[..., :TONE_STEPS] = mask
+    weights[..., 2 * TONE_STEPS : 3 * TONE_STEPS] = mask
     return weights
 
 
-def render_tone(log_pitch: FloatArray, db: FloatArray) -> FloatArray:
-    """Draw a sine wave whose pitch and loudness follow the two curves (32 points each)."""
+def render_tone(log_pitch: FloatArray, db: FloatArray, log_drive: FloatArray) -> FloatArray:
+    """Draw a sine whose pitch, loudness and drive follow three curves (32 points each).
+
+    Drive squashes the sine with ``tanh(d sin) / tanh(d)``, which adds the odd harmonics that
+    give a kick its weight and grit; ``d`` near 0.1 leaves a pure sine.
+    """
 
     seconds = np.arange(LENGTH) / SAMPLE_RATE
     knots = tone_times()
@@ -291,7 +363,9 @@ def render_tone(log_pitch: FloatArray, db: FloatArray) -> FloatArray:
     level = np.interp(seconds, knots, db)
     gate = np.clip((level - TONE_GATE_DB - 4.0) / 4.0 + 1.0, 0.0, 1.0)
     attack = np.minimum(seconds / TONE_ATTACK, 1.0)
-    return np.asarray(10.0 ** (level / 20.0) * gate * attack * np.sin(phase), dtype=np.float64)
+    drive = np.exp(np.interp(seconds, knots, log_drive))
+    wave = np.tanh(drive * np.sin(phase)) / np.tanh(drive)
+    return np.asarray(10.0 ** (level / 20.0) * gate * attack * wave, dtype=np.float64)
 
 
 def render_air(db: FloatArray, rng: np.random.Generator) -> FloatArray:
@@ -355,20 +429,39 @@ def finish(values: FloatArray) -> FloatArray:
 def render(features: FloatArray, rng: np.random.Generator) -> FloatArray:
     """The reverse of ``analyse`` for one sound's features: back to 22,016 samples."""
 
-    return render_with_noise(features, rng.standard_normal(LENGTH))
+    return render_with_noise(features, rng.standard_normal(LENGTH), rng.uniform(0.8, 1.45))
 
 
-def render_with_noise(features: FloatArray, noise: FloatArray) -> FloatArray:
-    """``render`` with the noise supplied, so another program can be checked against it."""
+def metal(stretch: float) -> FloatArray:
+    """Six square waves at the ratios of a classic analogue hi-hat, scaled to unit variance."""
 
-    tone = render_tone(*unscale_tone(features[:N_TONE]))
+    seconds = np.arange(LENGTH) / SAMPLE_RATE
+    total = np.zeros(LENGTH)
+    for index, ratio in enumerate(METAL_RATIOS):
+        total += np.sign(np.sin(2.0 * np.pi * ratio * stretch * seconds + 1.7 * index))
+    return np.asarray(total / np.sqrt(len(METAL_RATIOS)), dtype=np.float64)
+
+
+def render_with_noise(features: FloatArray, noise: FloatArray, stretch: float = 1.0) -> FloatArray:
+    """``render`` with the noise supplied, so another program can be checked against it.
+
+    ``stretch`` moves the metal partials (0.8 to 1.45 is the range a hi-hat uses); how much of
+    the air is metal rather than noise is the sound's own ring number.
+    """
+
+    pitch, level, drive, ring = unscale_tone(features[:N_TONE])
+    tone = render_tone(pitch, level, drive)
     db = unscale_map(features[N_TONE:].reshape(N_STEPS, N_BANDS))
-    return finish(tone + shape_noise(db, noise))
+    ring = np.minimum(ring * RING_GAIN, 1.0)
+    excitation = noise
+    if ring > 0.05:
+        excitation = np.sqrt(1.0 - ring) * noise + np.sqrt(ring) * metal(stretch)
+    return finish(tone + shape_noise(db, excitation))
 
 
 # --- measuring a sound -------------------------------------------------------------------
 
-DESCRIPTORS = ("pitch", "length", "brightness", "body", "snap")
+DESCRIPTORS = ("pitch", "length", "brightness", "body", "snap", "ring")
 
 
 @dataclass(frozen=True)
@@ -380,6 +473,7 @@ class Measure:
     centroid_hz: float
     body_db: float
     snap_db: float
+    ring: float = 0.0
 
     def vector(self) -> FloatArray:
         """The five numbers on the scale used for the sliders (logs where ears are logarithmic)."""
@@ -391,6 +485,7 @@ class Measure:
                 np.log(self.centroid_hz),
                 self.body_db,
                 self.snap_db,
+                self.ring,
             ]
         )
 
@@ -417,4 +512,5 @@ def measure(sound: FloatArray) -> Measure:
         centroid_hz=max(centroid, 20.0),
         body_db=10.0 * np.log10(low_share + 1e-4),
         snap_db=10.0 * np.log10(snap_share + 1e-4),
+        ring=float(ring_amount(sound)),
     )

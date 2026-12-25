@@ -32,8 +32,8 @@ def main() -> None:
     parser.add_argument("--per-class", type=int, default=8000)
     parser.add_argument("--steps", type=int, default=24_000)
     parser.add_argument("--batch", type=int, default=128)
-    parser.add_argument("--beta", type=float, default=2.0)
-    parser.add_argument("--latent", type=int, default=10)
+    parser.add_argument("--beta", type=float, default=0.8)
+    parser.add_argument("--latent", type=int, default=12)
     parser.add_argument("--sounds", type=Path, default=None)
     parser.add_argument("--repeat-mine", type=int, default=40)
     parser.add_argument("--out", type=Path, default=ROOT / "models" / "sound-machine.npz")
@@ -118,10 +118,12 @@ def evaluate_reconstruction(
     result: dict[str, object] = {}
     for number, name in enumerate(drums.CLASSES):
         rows = labels == number
-        pitch_true, level_true = representation.unscale_tone(
+        pitch_true, level_true, _, ring_true = representation.unscale_tone(
             features[rows, : representation.N_TONE]
         )
-        pitch_pred, level_pred = representation.unscale_tone(rebuilt[rows, : representation.N_TONE])
+        pitch_pred, level_pred, _, ring_pred = representation.unscale_tone(
+            rebuilt[rows, : representation.N_TONE]
+        )
         tonal = level_true > -40.0
         pitch_cents = 1200.0 * np.abs(pitch_true - pitch_pred) / np.log(2.0)
         db_true = representation.unscale_map(features[rows, representation.N_TONE :])
@@ -136,6 +138,7 @@ def evaluate_reconstruction(
             )
             if (level_true > -60.0).any()
             else None,
+            "ring_mean_abs_error": round(float(np.mean(np.abs(ring_true - ring_pred))), 3),
             "air_mean_abs_error_db": round(float(np.mean(np.abs(db_true - db_pred)[loud])), 3),
             "validation_sounds": int(rows.sum()),
         }

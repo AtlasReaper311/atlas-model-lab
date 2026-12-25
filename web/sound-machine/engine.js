@@ -4,7 +4,7 @@
  * src/atlas_model_lab/sounds/representation.py (render) and vae.py (decode), so a code sent
  * through this file and through Python gives the same drum hit. web/sound-machine/test checks that.
  *
- * Weights arrive as one float32 block in this order: feature_mean (1296), then for each decoder
+ * Weights arrive as one float32 block in this order: feature_mean (all features), then for each decoder
  * layer weights (inputs x outputs, row-major) and bias.
  */
 (function (root) {
@@ -29,12 +29,18 @@
   const TONE_DB_CENTRE = -35;
   const TONE_DB_SPREAD = 25;
   const TONE_GATE_DB = -66;
+  const TONE_DRIVE_CENTRE = Math.log(2);
+  const TONE_DRIVE_SPREAD = 1;
+  const RING_CENTRE = 0.3;
+  const RING_SPREAD = 0.3;
+  const RING_GAIN = 3;
+  const METAL_RATIOS = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
   const TONE_START_PHASE = Math.PI / 3;
   const TONE_ATTACK = 0.0005;
   const SPLIT_START_HZ = 260;
   const SPLIT_END_HZ = 400;
   const OUTPUT_PEAK = 0.89;
-  const N_TONE = 2 * TONE_STEPS;
+  const N_TONE = 3 * TONE_STEPS + 1;
   const N_HIGH = N_BANDS * N_STEPS;
   const N_FEATURES = N_TONE + N_HIGH;
   const FRAMES = Math.floor(LENGTH / HOP) + 1;
@@ -173,8 +179,8 @@
   }
 
   // ---- making a sound from features ----------------------------------------------------------
-  // a sine wave whose pitch (ln Hz) and loudness (dB) follow two curves of 32 points
-  function renderTone(logPitch, db) {
+  // a sine whose pitch (ln Hz), loudness (dB) and drive (ln d, tanh squashing) follow three curves
+  function renderTone(logPitch, db, logDrive) {
     const out = new Float64Array(LENGTH);
     let phase = TONE_START_PHASE, segment = 0;
     for (let n = 0; n < LENGTH; n += 1) {
@@ -187,7 +193,8 @@
       const level = db[segment] * (1 - f) + db[segment + 1] * f;
       const gate = Math.min(1, Math.max(0, (level - TONE_GATE_DB - 4) / 4 + 1));
       const attack = Math.min(seconds / TONE_ATTACK, 1);
-      out[n] = Math.pow(10, level / 20) * gate * attack * Math.sin(phase);
+      const drive = Math.exp(logDrive[segment] * (1 - f) + logDrive[segment + 1] * f);
+      out[n] = Math.pow(10, level / 20) * gate * attack * Math.tanh(drive * Math.sin(phase)) / Math.tanh(drive);
     }
     return out;
   }
@@ -270,15 +277,37 @@
     return out;
   }
 
-  function render(features, noise) {
-    const logPitch = new Float64Array(TONE_STEPS), toneDb = new Float64Array(TONE_STEPS);
-    for (let i = 0; i < TONE_STEPS; i += 1) {
-      logPitch[i] = features[i] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE;
-      toneDb[i] = features[TONE_STEPS + i] * TONE_DB_SPREAD + TONE_DB_CENTRE;
+  // six square waves at the ratios of an analogue hi-hat, scaled to unit variance
+  function metal(stretch) {
+    const out = new Float64Array(LENGTH);
+    for (let index = 0; index < METAL_RATIOS.length; index += 1) {
+      const step = 2 * Math.PI * METAL_RATIOS[index] * stretch / SAMPLE_RATE, shift = 1.7 * index;
+      for (let n = 0; n < LENGTH; n += 1) out[n] += Math.sign(Math.sin(step * n + shift));
     }
+    const scale = 1 / Math.sqrt(METAL_RATIOS.length);
+    for (let n = 0; n < LENGTH; n += 1) out[n] *= scale;
+    return out;
+  }
+
+  function render(features, noise, stretch) {
+    const n32 = TONE_STEPS;
+    const logPitch = new Float64Array(n32), toneDb = new Float64Array(n32), logDrive = new Float64Array(n32);
+    for (let i = 0; i < n32; i += 1) {
+      logPitch[i] = features[i] * TONE_PITCH_SPREAD + TONE_PITCH_CENTRE;
+      toneDb[i] = features[n32 + i] * TONE_DB_SPREAD + TONE_DB_CENTRE;
+      logDrive[i] = features[2 * n32 + i] * TONE_DRIVE_SPREAD + TONE_DRIVE_CENTRE;
+    }
+    const ring = Math.min(1, Math.max(0, features[3 * n32] * RING_SPREAD + RING_CENTRE) * RING_GAIN);
     const db = new Float64Array(N_HIGH);
     for (let i = 0; i < N_HIGH; i += 1) db[i] = features[N_TONE + i] * DB_SPREAD + DB_CENTRE;
-    const tone = renderTone(logPitch, toneDb), air = shapeNoise(db, noise);
+    let excitation = noise;
+    if (ring > 0.05) {
+      const clang = metal(stretch === undefined ? 1 : stretch);
+      const keep = Math.sqrt(1 - ring), add = Math.sqrt(ring);
+      excitation = new Float64Array(LENGTH);
+      for (let n = 0; n < LENGTH; n += 1) excitation[n] = keep * noise[n] + add * clang[n];
+    }
+    const tone = renderTone(logPitch, toneDb, logDrive), air = shapeNoise(db, excitation);
     const mix = new Float64Array(LENGTH);
     for (let n = 0; n < LENGTH; n += 1) mix[n] = tone[n] + air[n];
     return finish(mix);

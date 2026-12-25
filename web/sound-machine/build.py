@@ -104,13 +104,15 @@ def main() -> None:
                 one_hot[0, number] = 1.0
                 features = model.decode(code[None, :], one_hot)[0]
                 noise = rng.standard_normal(drums.LENGTH)
-                audio = representation.render_with_noise(features, noise)
+                stretch = float(rng.uniform(0.8, 1.45))
+                audio = representation.render_with_noise(features, noise, stretch)
                 cases.append(
                     {
                         "family": number,
                         "code": code.round(8).tolist(),
                         "features": features.round(6).tolist(),
                         "noise": noise.round(6).tolist(),
+                        "stretch": stretch,
                         "audio": audio.round(6).tolist(),
                     }
                 )

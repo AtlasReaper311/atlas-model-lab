@@ -58,7 +58,7 @@ def level_report(sounds: np.ndarray) -> dict[str, float]:
 
 def describe(sounds: np.ndarray) -> dict[str, list[float]]:
     table = np.array([representation.measure(sound).vector() for sound in sounds])
-    scale = [np.exp, np.exp, np.exp, lambda v: v, lambda v: v]
+    scale = [np.exp, np.exp, np.exp, lambda v: v, lambda v: v, lambda v: v]
     out: dict[str, list[float]] = {}
     for column, name in enumerate(representation.DESCRIPTORS):
         values = scale[column](table[:, column])
