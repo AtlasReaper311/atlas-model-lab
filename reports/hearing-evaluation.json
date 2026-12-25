@@ -1,4 +1,4 @@
 {
- "headline": "NumPy only. Drum sounds made by code. Scored on sounds it never heard.",
- "honest": "How good is it? On drum patterns from a different sound maker, at tempos it never trained on, it names 95% of kicks, 92% of snares and 86% of hats correctly (F1). On the busy film track it is good at kicks (97%) and fair at snares (88%) and hats (60%): quiet hats under a kick, a clap and a synth line are often missed. On the earlier, denser film track it is weaker (kicks 88%, snares 62%, hats 49%). It sometimes calls a bright synth note a snare. It only knows kick, snare and hat."
+ "headline": "NumPy only. Drum sounds made by code. Scored on songs it never heard.",
+ "honest": "How good is it? On 8 busy songs it never saw, made by a different sound maker, it finds 96% of kicks, 97% of snares and 72% of hats, with F1 scores of 94%, 94% and 70%. Quiet hats buried under a pad, a bass line and a synth line are still its weak spot, and a bright synth note is sometimes called a snare or hat. It only knows kick, snare and hat, and snare includes claps."
 }

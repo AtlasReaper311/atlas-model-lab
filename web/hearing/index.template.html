@@ -59,7 +59,7 @@
   #net { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: pointer; }
   .legend { margin: 0; font-size: 12px; color: var(--dim); }
   .legend .a { color: var(--amber); } .legend .b { color: var(--blue); }
-  #lens { width: 100%; max-width: 280px; image-rendering: pixelated; display: none; border: 1px solid #34343f; border-radius: 6px; }
+  #lens { width: 100%; max-width: 420px; image-rendering: pixelated; display: none; border: 1px solid #34343f; border-radius: 6px; }
   footer { margin-top: 14px; color: var(--dim); font-size: 12px; display: grid; gap: 6px; }
   footer p { margin: 0; max-width: 92ch; }
   @media (min-width: 900px) {
@@ -96,8 +96,8 @@
   <section class="panel" aria-label="The network">
     <h2>2. Watch it decide</h2>
     <div id="netwrap"><canvas id="net" role="img" aria-label="The network's layers for the selected hit"></canvas></div>
-    <p class="legend">Left to right: the picture around one hit (32 bands by 28 moments), two hidden layers, then three answers. Lines are the strongest real contributions: <span class="a">amber pushes a unit on</span>, <span class="b">blue pushes it off</span>. Tap a unit in the first hidden layer to see what it looks for.</p>
-    <canvas id="lens" width="28" height="32" aria-label="What the chosen first-layer unit looks for"></canvas>
+    <p class="legend">Left to right: two pictures of the moment around one hit (what you hear, and what just started), each 32 bands by 28 moments, then two hidden layers and three answers. Lines are the strongest real contributions: <span class="a">amber pushes a unit on</span>, <span class="b">blue pushes it off</span>. Tap a unit in the first hidden layer to see what it looks for.</p>
+    <canvas id="lens" width="56" height="32" aria-label="What the chosen first-layer unit looks for"></canvas>
   </section>
 </main>
 
@@ -353,14 +353,18 @@
     const mono = getComputedStyle(document.body).fontFamily;
     const colX = [0.02, 0.29, 0.53, 0.73].map((f) => f * W), pad = 18 * dpr;
     ctx.font = (10 * dpr) + "px " + mono; ctx.fillStyle = "#8a8a86"; ctx.textAlign = "left";
-    (W < 700 * dpr ? ["picture", "hidden 1", "hidden 2", "answers"] : ["the picture", "hidden 1 (128)", "hidden 2 (64)", "answers"]).forEach((label, i) => ctx.fillText(label, colX[i], 12 * dpr));
+    (W < 700 * dpr ? ["pictures", "hidden 1", "hidden 2", "answers"] : ["the two pictures", "hidden 1 (192)", "hidden 2 (96)", "answers"]).forEach((label, i) => ctx.fillText(label, colX[i], 12 * dpr));
     if (!hit) { ctx.fillStyle = "#55555e"; ctx.textAlign = "center"; ctx.font = (13 * dpr) + "px " + mono; ctx.fillText("Pick a sound to watch it decide", W / 2, H / 2); return; }
     const values = hit.values, top = pad + 8 * dpr, usable = H - top - pad;
     // input picture: 32 bands (up) by 28 moments (across)
-    const picW = colX[1] - colX[0] - 22 * dpr, picH = Math.min(usable, picW * 1.5);
-    const cw = picW / 28, ch = picH / 32, py = top + (usable - picH) / 2;
-    for (let b = 0; b < 32; b += 1) for (let f = 0; f < 28; f += 1) { ctx.fillStyle = heat(values[0][b * 28 + f]); ctx.fillRect(colX[0] + f * cw, py + (31 - b) * ch, cw + 0.5, ch + 0.5); }
-    const grids = [null, { n: 128, cols: 8 }, { n: 64, cols: 8 }];
+    const picW = colX[1] - colX[0] - 22 * dpr, half = (picW - 4 * dpr) / 2, picH = Math.min(usable, half * 3);
+    const cw = half / 28, ch = picH / 32, py = top + (usable - picH) / 2;
+    for (let part = 0; part < 2; part += 1) {
+      const x0 = colX[0] + part * (half + 4 * dpr);
+      for (let b = 0; b < 32; b += 1) for (let f = 0; f < 28; f += 1) { ctx.fillStyle = heat(values[0][part * 896 + b * 28 + f]); ctx.fillRect(x0 + f * cw, py + (31 - b) * ch, cw + 0.5, ch + 0.5); }
+      ctx.fillStyle = "#8a8a86"; ctx.font = (9 * dpr) + "px " + mono; ctx.textAlign = "left"; ctx.fillText(part ? "started" : "heard", x0, py + picH + 11 * dpr);
+    }
+    const grids = [null, { n: 192, cols: 8 }, { n: 96, cols: 8 }];
     const pos = [null, [], []];
     [1, 2].forEach((layer) => {
       const g = grids[layer], rows = g.n / g.cols, cellW = Math.min((colX[layer + 1] - colX[layer] - 30 * dpr) / g.cols, 26 * dpr), cellH = Math.min(usable / rows, 26 * dpr);
@@ -404,13 +408,13 @@
   $("net").addEventListener("click", (event) => {
     const box = event.currentTarget.getBoundingClientRect(), x = (event.clientX - box.left) * dpr, y = (event.clientY - box.top) * dpr;
     const cell = hidden1Cells.find((u) => Math.hypot(u.x - x, u.y - y) <= u.r * 1.1); if (!cell) return;
-    const lens = $("lens"), ctx = lens.getContext("2d"), img = ctx.createImageData(28, 32), w = layers[0];
-    let peak = 1e-9; for (let k = 0; k < 896; k += 1) peak = Math.max(peak, Math.abs(w.weights[k * w.outputs + cell.i]));
-    for (let b = 0; b < 32; b += 1) for (let f = 0; f < 28; f += 1) {
-      const v = w.weights[(b * 28 + f) * w.outputs + cell.i] / peak, at = ((31 - b) * 28 + f) * 4;
+    const lens = $("lens"), ctx = lens.getContext("2d"), img = ctx.createImageData(56, 32), w = layers[0];
+    let peak = 1e-9; for (let k = 0; k < 1792; k += 1) peak = Math.max(peak, Math.abs(w.weights[k * w.outputs + cell.i]));
+    for (let part = 0; part < 2; part += 1) for (let b = 0; b < 32; b += 1) for (let f = 0; f < 28; f += 1) {
+      const v = w.weights[(part * 896 + b * 28 + f) * w.outputs + cell.i] / peak, at = ((31 - b) * 56 + part * 28 + f) * 4;
       img.data[at] = v > 0 ? 245 : 90; img.data[at + 1] = v > 0 ? 166 : 169; img.data[at + 2] = v > 0 ? 35 : 255; img.data[at + 3] = Math.round(255 * Math.abs(v));
     }
-    ctx.clearRect(0, 0, 28, 32); ctx.putImageData(img, 0, 0); lens.style.display = "block"; lens.style.background = "#000";
+    ctx.clearRect(0, 0, 56, 32); ctx.putImageData(img, 0, 0); lens.style.display = "block"; lens.style.background = "#000";
   });
 
   window.addEventListener("resize", () => { drawSpec(); drawLanes(); drawNet(); });

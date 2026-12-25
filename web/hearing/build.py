@@ -23,6 +23,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from atlas_model_lab.hearing import (  # noqa: E402
+    PATCH_SIZE,
     SAMPLE_RATE,
     HearingNet,
     log_mel,
@@ -30,6 +31,7 @@ from atlas_model_lab.hearing import (  # noqa: E402
     pick_onsets,
     synth,  # noqa: E402
 )
+from atlas_model_lab.hearing.features import change_grid  # noqa: E402
 
 
 def pcm16(samples: np.ndarray) -> str:
@@ -132,8 +134,11 @@ def main() -> None:
             heard = quantised.astype(np.float64) / 32768.0
             grid = log_mel(heard)
             onsets = pick_onsets(grid)
+            rises = change_grid(grid)
             patches = (
-                np.array([patch_at(grid, f) for f in onsets]) if onsets else np.zeros((0, 896))
+                np.array([patch_at(grid, f, rises) for f in onsets])
+                if onsets
+                else np.zeros((0, PATCH_SIZE))
             )
             cases.append(
                 {

@@ -22,10 +22,12 @@ from atlas_model_lab.hearing.features import (
     PATCH_SIZE,
     SAMPLE_RATE,
     FloatArray,
+    change_grid,
     log_mel,
     patch_at,
 )
 from atlas_model_lab.hearing.onsets import pick_onsets
+from atlas_model_lab.hearing.songs import Pool, make_pool, make_song
 from atlas_model_lab.hearing.synth import DRUMS
 
 ONSET_SECONDS = 0.14
@@ -84,11 +86,12 @@ def onset_patch(samples: FloatArray, onset_seconds: float = ONSET_SECONDS) -> Fl
     """Cut the picture at the detected onset nearest to ``onset_seconds``, or None."""
 
     grid = log_mel(samples)
+    rises = change_grid(grid)
     target = onset_seconds * SAMPLE_RATE / HOP
     found = [frame for frame in pick_onsets(grid) if abs(frame - target) <= 6]
     if not found:
         return None
-    return patch_at(grid, min(found, key=lambda frame: abs(frame - target)))
+    return patch_at(grid, min(found, key=lambda frame: abs(frame - target)), rises)
 
 
 def make_batch(seed: int, count: int) -> tuple[FloatArray, FloatArray]:
@@ -137,4 +140,35 @@ def user_sound_patches(folder: Path) -> tuple[FloatArray, FloatArray]:
                     targets.append(label)
     if not inputs:
         return np.zeros((0, PATCH_SIZE)), np.zeros((0, len(DRUMS)))
+    return np.array(inputs), np.array(targets)
+
+
+LABEL_WINDOW = 0.03  # an onset belongs to a drum hit this close in time, either side
+
+
+def make_song_batch(
+    seed: int, songs: int, *, pool: Pool | None = None
+) -> tuple[FloatArray, FloatArray]:
+    """Mix ``songs`` songs; return a picture and drum labels for every onset the detector finds.
+
+    Every onset is kept, including the ones that are not drums (a synth note, a riser), so the
+    network learns what to ignore. A drum is labelled present when a hit of it was placed
+    within 30 ms of the onset.
+    """
+
+    rng = np.random.default_rng(seed)
+    pool = pool or make_pool(seed + 7919)
+    inputs: list[FloatArray] = []
+    targets: list[FloatArray] = []
+    for _ in range(songs):
+        audio, events = make_song(rng, pool)
+        grid = log_mel(audio)
+        rises = change_grid(grid)
+        times = {d: np.array([t for t, name in events if name == d]) for d in DRUMS}
+        for frame in pick_onsets(grid):
+            when = frame * HOP / SAMPLE_RATE
+            inputs.append(patch_at(grid, frame, rises))
+            targets.append(
+                np.array([float(np.any(np.abs(times[d] - when) <= LABEL_WINDOW)) for d in DRUMS])
+            )
     return np.array(inputs), np.array(targets)

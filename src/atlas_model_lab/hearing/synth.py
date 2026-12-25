@@ -122,26 +122,37 @@ def pluck(rng: Rng) -> FloatArray:
 
 
 def buzz(rng: Rng) -> FloatArray:
-    """A bright synth note: a sawtooth made of harmonics, with a filter that closes as it fades.
+    """A bright synth note: stacked harmonics with a filter that closes as it fades.
 
     Real music is full of these, and their broad, noisy-looking spectrum is the easiest thing
-    to mistake for a snare or a hat.
+    to mistake for a snare or a hat. The shape varies: sawtooth, square or pulse, one or two
+    detuned oscillators, and a filter that rolls off gently (6 dB an octave, like a one-pole
+    filter) or steeply.
     """
 
     t = _time(0.8)
     f0 = 440.0 * 2.0 ** ((rng.uniform(33, 88) - 69.0) / 12.0)
-    open_hz = rng.uniform(2000.0, 9000.0)
-    cutoff = 400.0 + open_hz * np.exp(-t * rng.uniform(5.0, 30.0))
+    open_hz = rng.uniform(1500.0, 10000.0)
+    cutoff = 300.0 + open_hz * np.exp(-t * rng.uniform(4.0, 40.0))
+    shape = int(rng.integers(3))  # 0 saw, 1 square, 2 pulse
+    gentle = rng.random() < 0.6
+    detune = rng.uniform(0.0, 0.01)
     out = np.zeros_like(t)
-    detune = rng.uniform(0.0, 0.008)
     for harmonic in range(1, int(10000.0 / f0) + 1):
-        for shift in (1.0, 1.0 + detune) if detune else (1.0,):
-            out += (
-                np.sin(2 * np.pi * f0 * shift * harmonic * t)
-                / harmonic
-                * np.exp(-(f0 * harmonic) / cutoff)
-            )
-    out *= np.minimum(t / 0.003, 1.0) * np.exp(-t * rng.uniform(2.0, 12.0))
+        if shape == 1 and harmonic % 2 == 0:
+            continue
+        weight = 1.0 / harmonic
+        if shape == 2:
+            weight *= abs(np.sin(np.pi * harmonic * 0.2)) + 0.05
+        ratio = f0 * harmonic / cutoff
+        rolloff = 1.0 / np.sqrt(1.0 + ratio**2) if gentle else np.exp(-ratio)
+        for shift in (1.0, 1.0 + detune) if detune > 0.001 else (1.0,):
+            phase = rng.uniform(0.0, 6.28)
+            out += weight * rolloff * np.sin(2 * np.pi * f0 * shift * harmonic * t + phase)
+    out *= np.minimum(t / 0.002, 1.0) * np.exp(-t * rng.uniform(2.0, 12.0))
+    if rng.random() < 0.3:  # an echo of the note, as delay pedals and sends give
+        delay = int(rng.uniform(0.15, 0.4) * SAMPLE_RATE)
+        out[delay:] += rng.uniform(0.2, 0.5) * out[:-delay]
     return np.asarray(out / (np.abs(out).max() + 1e-12), dtype=np.float64)
 
 

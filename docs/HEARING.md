@@ -16,43 +16,52 @@ The result is a grid: time across, pitch up, brightness is loudness. A kick is a
 
 ## Finding the hits
 
-`onsets.py` adds up, frame by frame, how much louder each band became (spectral flux) and keeps the peaks above a moving threshold. The network then looks at a 32 x 28 picture (163 ms) starting two frames before each onset, scaled against its own loudest point so quiet and loud hits look alike.
+`onsets.py` adds up, frame by frame, how much louder each band became (spectral flux) and keeps the peaks above a moving threshold. On busy test songs it finds a start within 30 ms of 98% of real drum hits, so the work is in naming them.
+
+The network gets two 32 x 28 pictures of the 163 ms around each onset:
+
+1. **Heard**: the sound itself, scaled against its own loudest point, so a quiet and a loud kick look alike.
+2. **Started**: how much each band just rose, in fixed decibels. A held chord or bass note rises once and then fades out of this picture. A quiet hat that starts over a loud pad still lights the top bands. This second picture is what fixed most of the buried-hat misses.
 
 ## The network
 
-`hearing/model.py`: `896 -> 128 -> 64 -> 3`, 123,267 parameters. Each of the three outputs is its own sigmoid trained with binary cross-entropy, so a kick and a hat on the same beat are two yes answers, and three low answers mean "something started, but not a drum". The gradient at the output is simply `prediction - truth`, and it is checked against finite differences in `tests/test_hearing.py`.
+`hearing/model.py`: `1792 -> 192 -> 96 -> 3`, 363,075 parameters. Each of the three outputs is its own sigmoid trained with binary cross-entropy, so a kick and a hat on the same beat are two yes answers, and three low answers mean "something started, but not a drum". The gradient at the output is simply `prediction - truth`, checked against finite differences in `tests/test_hearing.py`.
 
 ## What it learned from
 
-Only sounds made by code (`hearing/synth.py`): sine kicks that fall in pitch, snares and claps, noise hats (closed and open), plus plucks, bass, bells, pads, bright sawtooth notes and noise sweeps as "not a drum". Each is drawn with random pitch, decay, level and room, then mixed over a random backdrop. Every training picture comes from the real onset finder, so training and use see the same timing wobble. No recordings, no one else's samples.
+Only sounds made by code (`hearing/synth.py`, `hearing/songs.py`). Single drums: sine kicks that fall in pitch, snares and claps, noise hats (closed and open). Not-drums: plucks, bass, bells, pads, bright sawtooth, square and pulse notes with echoes, noise sweeps. About 1,000 mini-songs mix these with random tempo, swing, kick and snare patterns, hats from loud to barely there, a bass line, a pad, synth lines, risers, the music ducking under the kick, and a room on each bus. The song maker writes down every drum hit it places, so every onset the detector finds in a song (drum or not) is labelled from the truth. About 8,000 single-hit mixes are added. No recordings, no one else's samples.
 
-Train it (about 15 minutes on four CPU cores, nearly all of it making sounds; the sounds are cached in `.cache/hearing`):
+Train it (about 10 minutes on four CPU cores, mostly making sounds; they are cached in `.cache/hearing`):
 
 ```bash
-python scripts/train_hearing.py
+python scripts/train_hearing.py --songs 1000
 ```
 
-The run is deterministic. Re-running it reproduced the committed `models/hearing-mlp.npz` bit for bit.
+Training is deterministic. Re-running it from scratch reproduced the committed `models/hearing-mlp.npz` bit for bit.
 
 ## How good it is
 
-All of these are sounds the network never trained on. "F1" is the balance of precision (how many reported hits were real) and recall (how many real hits were found), a hit counting if it is the right drum within 40 ms.
+All of these are sounds the network never trained on. F1 balances precision (how many reported hits were real) and recall (how many real hits were found). A hit counts if it is the right drum within 40 ms.
 
 | Test | Kick | Snare | Hat |
 |---|---|---|---|
-| Same sound maker, new random sounds (3,000 pictures, exact match 73%) | recall 71%, precision 99% | recall 78%, precision 93% | recall 86%, precision 92% |
-| One hit at a time, from Atlas Motion's synth (a different maker, 100 each) | all 100 heard as kick, 80 with a stray hat | 99 right | 100 right |
-| 8 drum patterns from Atlas Motion's synth, 84 to 149 BPM, 24 s each | F1 95% | F1 92% | F1 86% |
-| Film track, version 2 (60 s, `atlas-motion#39`) | F1 97% | F1 88% | F1 60% |
-| Film track, version 1 (60 s, denser, quiet 16th hats) | F1 88% | F1 62% | F1 49% |
+| **8 busy songs, Atlas Motion synth, scored once after the model was frozen** | 94% | 94% | 70% |
+| Same 8 songs, first network (before this round) | 96% | 78% | 22% |
+| 6 tuning songs, same maker (used while improving) | 91% | 91% | 69% |
+| 8 simple drum patterns, same maker | 97% | 95% | 75% |
+| Film track v2 (60 s, `atlas-motion#39`) | 86% | 88% | 71% |
+| Film track v1 (60 s, denser) | 94% | 48% | 72% |
+
+The 8 busy songs (`scripts/hearing/motion-songs.mjs`, seeds 400 to 407) were made before the second round of training and scored only once, at the end, so that row is the honest one. On them the network finds 96% of kicks, 97% of snares and 72% of hats.
 
 Honest notes:
 
-* The first network I trained was weaker on the film tracks. I widened the sound maker three times after looking at where it failed: sloped-noise hats, claps counted as snares, notes that start on the beat under the drums, and bright sawtooth notes. Both film tracks were looked at while doing that, so they are fair tests of unseen audio but not blind ones. The eight patterns were generated after the model was frozen and were scored once. They are the closest thing here to a blind test, and the Motion synth that made them is still a different maker from mine, not a different kind of audio.
-* One round made the training sounds much quieter and was worse, so it was dropped.
-* Where it gets confused: a bright synth note is sometimes called a snare (21 of 30 plucks in the one-hit test). A hat that lands with a kick and a clap is often missed, because the kick and clap cover it. Quiet 16th-note hats under pads and arpeggios are the weakest case (version 1: 179 of 375 hats heard as nothing). A kick is often reported with a hat as well (80 of 100 in the one-hit test), which comes from the Motion kick's bright click.
-* It can only name three drums. Toms, rides, shakers and vocals are heard as one of the three or as nothing.
-* The "snare" class includes claps, because the stand-in track uses claps as its backbeat. A real snare and a clap are not the same sound.
+* Hats are still the weak spot: about 3 in 10 are missed or invented on busy songs. The worst case is a very quiet hat under a loud pad, bass and synth line. It is much better than the first network (22%) and still not good.
+* A bright synth note is sometimes called a snare or a hat, and a bass note is sometimes called a kick (12 of 30 bass notes in the one-hit test). A Motion kick is almost always reported with a hat too (100 of 100 in the one-hit test), because its click is bright.
+* Film track v1 has a snare roll and quieter snares the network misses (34% recall). Film track v2 is helped by claps, which it was taught.
+* The first network was weaker on the film tracks. I widened the sound maker several times after seeing where it failed: sloped-noise hats, claps counted as snares, notes that start on the beat under the drums, bright synth notes, whole songs, and the "started" picture. The film tracks, the one-hit sounds and the 6 tuning songs were all looked at while doing that, so they are fair but not blind. Two rounds were dropped because they were no better: one with much quieter training drums, and one with snare rolls and a smaller learning rate at the end.
+* The Motion synth and the training synth are different makers, but both are by Claude and both are made from sines, saws and noise. Real recordings (live drums, samples) will be harder. Atlas's own sounds are the real test.
+* It can only name three drums. Toms, rides, shakers and vocals are heard as one of the three or as nothing. "Snare" includes claps.
 * Scores come from the Python code in this repository and the committed reports in `reports/`.
 
 ## Using it
@@ -86,7 +95,12 @@ Put one-shot WAVs in `user-sounds/kick`, `snare` and `hat`. The folder is ignore
 
 ## Test sounds from another maker
 
-`scripts/hearing/motion-oneshots.mjs` and `scripts/hearing/motion-patterns.mjs` render test sounds with the Atlas Motion synth (`atlas-motion` repository) and log the true hits. `scripts/hear_oneshots.py` and `scripts/hear_patterns.py` score them.
+`scripts/hearing/motion-oneshots.mjs`, `motion-patterns.mjs` and `motion-songs.mjs` render test sounds with the Atlas Motion synth (`atlas-motion` repository) and log the true hits. `scripts/hear_oneshots.py` scores the one-hit folder; `scripts/hear_patterns.py` scores a folder of songs or patterns (`NN.wav` with `NN.json`).
+
+```bash
+node scripts/hearing/motion-songs.mjs ../atlas-motion /tmp/songs 400 8   # the 8 scored-once songs
+python scripts/hear_patterns.py /tmp/songs
+```
 
 ## The browser page
 

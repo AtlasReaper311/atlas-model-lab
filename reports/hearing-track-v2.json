@@ -5,53 +5,53 @@
     {
       "drum": "kick",
       "true": 97,
-      "heard": 103,
+      "heard": 130,
       "right": 97,
-      "precision": 0.9417,
+      "precision": 0.7462,
       "recall": 1.0,
-      "f1": 0.97,
-      "median_error_ms": 2.5
+      "f1": 0.8546,
+      "median_error_ms": 2.6
     },
     {
       "drum": "snare",
       "true": 29,
-      "heard": 35,
-      "right": 28,
-      "precision": 0.8,
-      "recall": 0.9655,
-      "f1": 0.875,
-      "median_error_ms": 2.85
+      "heard": 37,
+      "right": 29,
+      "precision": 0.7838,
+      "recall": 1.0,
+      "f1": 0.8788,
+      "median_error_ms": 2.9
     },
     {
       "drum": "hat",
       "true": 151,
-      "heard": 94,
-      "right": 73,
-      "precision": 0.7766,
-      "recall": 0.4834,
-      "f1": 0.5959,
-      "median_error_ms": 1.4
+      "heard": 168,
+      "right": 113,
+      "precision": 0.6726,
+      "recall": 0.7483,
+      "f1": 0.7085,
+      "median_error_ms": 1.8
     }
   ],
   "what_was_heard": {
     "kick": {
-      "kick": 40,
-      "hat+kick": 27,
-      "kick+snare": 29,
-      "hat+kick+snare": 1
+      "kick": 2,
+      "hat+kick": 65,
+      "kick+snare": 14,
+      "hat+kick+snare": 16
     },
     "snare": {
-      "kick+snare": 28,
-      "kick": 1
+      "kick+snare": 14,
+      "hat+kick+snare": 15
     },
     "hat": {
-      "hat": 89,
-      "nothing": 20,
-      "hat+kick": 6,
-      "kick+snare": 19,
-      "kick": 14,
-      "hat+kick+snare": 1,
-      "snare": 2
+      "hat": 102,
+      "kick": 4,
+      "nothing": 1,
+      "hat+kick": 20,
+      "hat+kick+snare": 14,
+      "kick+snare": 6,
+      "hat+snare": 4
     }
   }
 }

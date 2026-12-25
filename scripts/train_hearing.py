@@ -18,10 +18,11 @@ from pathlib import Path
 import numpy as np
 
 from atlas_model_lab.hearing import DRUMS, HearingConfig, make_batch, train_hearing_net
-from atlas_model_lab.hearing.data import user_sound_patches
+from atlas_model_lab.hearing.data import make_song_batch, user_sound_patches
 from atlas_model_lab.hearing.model import HearingNet
 
 CHUNK = 1000
+SONG_CHUNK = 20
 
 
 def _chunk(arguments: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
@@ -35,8 +36,19 @@ def build(seed: int, count: int, workers: int) -> tuple[np.ndarray, np.ndarray]:
     return np.vstack([p[0] for p in parts])[:count], np.vstack([p[1] for p in parts])[:count]
 
 
+def _song_chunk(arguments: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
+    return make_song_batch(*arguments)
+
+
+def build_songs(seed: int, songs: int, workers: int) -> tuple[np.ndarray, np.ndarray]:
+    jobs = [(seed * 1000 + index, SONG_CHUNK) for index in range(-(-songs // SONG_CHUNK))]
+    with Pool(workers) as pool:
+        parts = pool.map(_song_chunk, jobs)
+    return np.vstack([p[0] for p in parts]), np.vstack([p[1] for p in parts])
+
+
 def cached(
-    cache: Path, name: str, seed: int, count: int, workers: int
+    cache: Path, name: str, seed: int, count: int, workers: int, *, songs: bool = False
 ) -> tuple[np.ndarray, np.ndarray]:
     """Make a set once and keep it, so a later run can retrain without re-making sounds."""
 
@@ -44,7 +56,8 @@ def cached(
     if path.exists():
         with np.load(path) as archive:
             return archive["inputs"], archive["targets"]
-    inputs, targets = build(seed, count, workers)
+    maker = build_songs if songs else build
+    inputs, targets = maker(seed, count, workers)
     cache.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(path, inputs=inputs.astype(np.float32), targets=targets)
     return inputs, targets
@@ -66,7 +79,8 @@ def per_drum(net: HearingNet, inputs: np.ndarray, targets: np.ndarray) -> dict[s
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--train", type=int, default=36000)
+    parser.add_argument("--songs", type=int, default=700)
+    parser.add_argument("--scenes", type=int, default=8000)
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--cache", type=Path, default=Path(".cache/hearing"))
     parser.add_argument("--workers", type=int, default=4)
@@ -75,10 +89,20 @@ def main() -> None:
     parser.add_argument("--report", type=Path, default=Path("reports/hearing-training.json"))
     args = parser.parse_args()
 
-    print("making sounds (3 separate seeds: train, validation, same-family test)")
-    train_x, train_y = cached(args.cache, "train", 1, args.train, args.workers)
-    val_x, val_y = cached(args.cache, "validation", 2, 3000, args.workers)
-    test_x, test_y = cached(args.cache, "test", 3, 3000, args.workers)
+    print("making sounds: whole songs and single hits, three separate seeds each")
+    sets = {}
+    for name, seed, songs, scenes in (
+        ("train", 1, args.songs, args.scenes),
+        ("validation", 2, 40, 1000),
+        ("test", 3, 60, 1000),
+    ):
+        song_x, song_y = cached(args.cache, f"{name}-songs", seed, songs, args.workers, songs=True)
+        scene_x, scene_y = cached(args.cache, f"{name}-scenes", seed, scenes, args.workers)
+        sets[name] = (np.vstack([song_x, scene_x]), np.vstack([song_y, scene_y]))
+        sets[name + "-songs"] = (song_x, song_y)
+    train_x, train_y = sets["train"]
+    val_x, val_y = sets["validation"]
+    test_x, test_y = sets["test"]
     user_x, user_y = user_sound_patches(args.user_sounds)
     if user_x.shape[0]:
         print(f"adding {user_x.shape[0]} pictures made from your own sounds")
@@ -97,6 +121,7 @@ def main() -> None:
         },
         "validation": per_drum(net, val_x, val_y),
         "same_family_test": per_drum(net, test_x, test_y),
+        "same_family_test_songs_only": per_drum(net, *sets["test-songs"]),
         "parameters": int(sum(layer.weights.size + layer.bias.size for layer in net.dense)),
         "used_user_sounds": bool(user_x.shape[0]),
     }

@@ -1,38 +1,36 @@
 {
   "what_was_heard": {
     "kick": {
-      "kick+hat": 80,
-      "kick": 20
+      "kick+hat": 100
     },
     "snare": {
-      "snare": 99,
-      "snare+hat": 1
+      "snare": 100
     },
     "hat": {
       "hat": 100
     },
     "pluck": {
-      "snare+hat": 1,
-      "nothing": 8,
-      "snare": 21
+      "snare": 9,
+      "nothing": 21
     },
     "bass": {
-      "nothing": 28,
+      "kick": 12,
+      "nothing": 16,
       "no onset found": 2
     },
     "bell": {
       "nothing": 30
     }
   },
-  "kick_right": 0.2,
-  "snare_right": 0.99,
+  "kick_right": 0.0,
+  "snare_right": 1.0,
   "hat_right": 1.0,
   "drums_exact": [
-    219,
+    200,
     300
   ],
   "notes_left_alone": [
-    68,
+    69,
     90
   ]
 }

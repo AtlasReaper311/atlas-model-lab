@@ -24,7 +24,7 @@ from atlas_model_lab.hearing.features import PATCH_SIZE, FloatArray
 from atlas_model_lab.hearing.synth import DRUMS
 from atlas_model_lab.layers import Dense, ReLU
 
-DEFAULT_SIZES = (PATCH_SIZE, 128, 64, len(DRUMS))
+DEFAULT_SIZES = (PATCH_SIZE, 192, 96, len(DRUMS))
 Observer = Callable[[int, float], None]
 
 
@@ -41,7 +41,7 @@ def binary_cross_entropy(logits: FloatArray, targets: FloatArray) -> float:
 
 
 class HearingNet:
-    """``896 -> 128 -> 64 -> 3``: a picture in, three drum probabilities out."""
+    """``1792 -> 192 -> 96 -> 3``: two pictures in, three drum probabilities out."""
 
     def __init__(self, layer_sizes: Sequence[int] = DEFAULT_SIZES, *, seed: int = 0) -> None:
         self.layer_sizes = tuple(layer_sizes)

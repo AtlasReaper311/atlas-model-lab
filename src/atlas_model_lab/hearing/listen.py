@@ -6,7 +6,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from atlas_model_lab.hearing.features import SAMPLE_RATE, FloatArray, log_mel, patch_at
+from atlas_model_lab.hearing.features import (
+    SAMPLE_RATE,
+    FloatArray,
+    change_grid,
+    log_mel,
+    patch_at,
+)
 from atlas_model_lab.hearing.model import HearingNet
 from atlas_model_lab.hearing.onsets import frame_to_seconds, pick_onsets
 from atlas_model_lab.hearing.synth import DRUMS
@@ -34,7 +40,8 @@ def listen(
     onsets = pick_onsets(grid)
     if not onsets:
         return []
-    pictures = np.array([patch_at(grid, frame) for frame in onsets])
+    rises = change_grid(grid)
+    pictures = np.array([patch_at(grid, frame, rises) for frame in onsets])
     probabilities = net.probabilities(pictures)
     hits: list[Hit] = []
     for frame, row in zip(onsets, probabilities, strict=True):

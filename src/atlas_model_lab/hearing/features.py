@@ -89,22 +89,41 @@ def log_mel(samples: FloatArray) -> FloatArray:
     return np.asarray(10.0 * np.log10(mel_power + POWER_EPSILON), dtype=np.float64)
 
 
-def patch_at(grid: FloatArray, onset_frame: int) -> FloatArray:
-    """Cut one network input out of a log-mel grid, as 32 x 28 values in 0 to 1.
+FLUX_RANGE_DB = 30.0  # a rise of this many decibels in a band is shown as full brightness
+PATCH_SIZE = 2 * N_MEL * PATCH_FRAMES  # two pictures, level then change, 32 x 28 each
 
-    The patch starts ``PRE_FRAMES`` before the onset so the quiet moment before the
-    hit is part of the picture. It is scaled against its own loudest point (but never
-    against anything below ``FLOOR_DB``), so a quiet kick and a loud kick look alike.
+
+def change_grid(grid: FloatArray) -> FloatArray:
+    """Where the sound just got louder: each band's rise over the louder of the two frames before.
+
+    A held chord or bass note rises once and then stays flat, so it fades out of this picture.
+    A new hit lights up every band it touches, however quiet it is next to the rest of the mix.
     """
 
+    clipped = np.maximum(grid, FLOOR_DB)
+    one = np.vstack([clipped[:1], clipped[:-1]])
+    two = np.vstack([clipped[:1], clipped[:1], clipped[:-2]])[: clipped.shape[0]]
+    return np.asarray(np.maximum(clipped - np.maximum(one, two), 0.0), dtype=np.float64)
+
+
+def patch_at(grid: FloatArray, onset_frame: int, change: FloatArray | None = None) -> FloatArray:
+    """Cut one network input out of a log-mel grid: two 32 x 28 pictures, values 0 to 1.
+
+    The first picture is the sound itself, scaled against its own loudest point (but never
+    against anything below ``FLOOR_DB``), so a quiet kick and a loud kick look alike. The
+    second is how much each band just rose, in fixed decibels, so a quiet hat that starts
+    over a loud pad is still bright there. The patch starts ``PRE_FRAMES`` before the onset.
+    """
+
+    rises = change_grid(grid) if change is None else change
     start = onset_frame - PRE_FRAMES
     raw = np.full((PATCH_FRAMES, grid.shape[1]), FLOOR_DB - RANGE_DB, dtype=np.float64)
+    rise = np.zeros((PATCH_FRAMES, grid.shape[1]), dtype=np.float64)
     lo, hi = max(start, 0), min(start + PATCH_FRAMES, grid.shape[0])
     if hi > lo:
         raw[lo - start : hi - start] = grid[lo:hi]
+        rise[lo - start : hi - start] = rises[lo:hi]
     peak = max(float(raw.max()), FLOOR_DB)
-    scaled = np.clip((raw - peak) / RANGE_DB + 1.0, 0.0, 1.0)
-    return scaled.T.reshape(-1)  # band-major: 32 rows of 28 frames
-
-
-PATCH_SIZE = N_MEL * PATCH_FRAMES
+    level = np.clip((raw - peak) / RANGE_DB + 1.0, 0.0, 1.0)
+    change = np.clip(rise / FLUX_RANGE_DB, 0.0, 1.0)
+    return np.concatenate([level.T.reshape(-1), change.T.reshape(-1)])

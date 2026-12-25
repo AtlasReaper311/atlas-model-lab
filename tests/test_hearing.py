@@ -130,3 +130,31 @@ def test_hit_list_has_both_shapes_the_dancer_and_motion_read() -> None:
 def test_an_onset_picture_exists_for_a_clean_hit() -> None:
     samples = synth.scene(np.random.default_rng(9), hits=("snare",))
     assert onset_patch(samples) is not None
+
+
+def test_change_picture_shows_a_new_hit_and_ignores_a_held_note() -> None:
+    t = np.arange(SAMPLE_RATE) / SAMPLE_RATE
+    held = 0.3 * np.sin(2 * np.pi * 200.0 * t)
+    hat = np.zeros_like(held)
+    hat[SAMPLE_RATE // 2 :] = synth.hat(np.random.default_rng(2))[: SAMPLE_RATE // 2] * 0.3
+    grid = log_mel(held + hat)
+    onset_frame = SAMPLE_RATE // 2 // 128
+    patch = patch_at(grid, onset_frame)
+    half = PATCH_SIZE // 2
+    change = patch[half:].reshape(32, 28)
+    assert change[20:].max() > 0.4  # the high bands jumped when the hat began
+    assert change[:6].max() < 0.2  # the held 200 Hz tone did not
+    assert patch[:half].max() == 1.0
+
+
+def test_songs_give_labelled_pictures_for_every_onset() -> None:
+    from atlas_model_lab.hearing.data import make_song_batch
+    from atlas_model_lab.hearing.songs import make_pool
+
+    pool = make_pool(1, size=4)
+    first = make_song_batch(3, 2, pool=pool)
+    second = make_song_batch(3, 2, pool=pool)
+    assert np.array_equal(first[0], second[0]) and np.array_equal(first[1], second[1])
+    inputs, targets = first
+    assert inputs.shape[1] == PATCH_SIZE and targets.shape == (inputs.shape[0], 3)
+    assert targets.sum() > 0 and (targets.sum(axis=1) == 0).any()  # drums and non-drum onsets
