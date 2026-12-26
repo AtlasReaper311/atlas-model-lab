@@ -178,6 +178,14 @@ python examples/04_mnist_digits.py
 
 Retrain and rewrite the artifact with `python scripts/train_mnist.py`. Add `--record DIR` to also write every training step, weight snapshots and the worst mistakes as JSON for visualisation. `models/mnist-mlp.npz` is a local experiment artifact, not a deployed model.
 
+## Hunters and hiders
+
+An experiment beside the numbered stages: two teams of tiny recurrent networks learn a pursuit game by playing each other, trained with evolution strategies instead of backpropagation. See [docs/HUNT.md](docs/HUNT.md) for the game, the training, the measurements on unseen arenas (including the seeds where the hiders did not learn), and `web/hunt/` for a phone page where you can watch them or play a side yourself.
+
+```bash
+python examples/06_hunters_and_hiders.py
+```
+
 ## Validation
 
 After installing the development dependencies:
