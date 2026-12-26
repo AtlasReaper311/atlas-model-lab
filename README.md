@@ -21,6 +21,8 @@
 
 Stage 2 adds the multilayer-network primitives needed to make manual backpropagation observable. Stage 3 composes those primitives into a deterministic two-layer classifier that can memorise a bounded synthetic dataset. Stage 4 trains a `784 -> 128 -> 64 -> 10` network on handwritten digits (MNIST) and reports accuracy on 10,000 digits it never saw. The implementation remains NumPy-only.
 
+A side quest, [the dancing creature](docs/DANCER.md), uses the same layers as the brain of a small soft-body creature that learns to keep time with drums by evolution.
+
 The project keeps infrastructure out of the way. There is no API, deployment, database, hosted model, or production runtime. The point is to understand the mathematics and software mechanics beneath the abstractions used elsewhere in Atlas Systems.
 
 ## Start here
@@ -37,6 +39,7 @@ python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
 python examples/04_mnist_digits.py
+python examples/05_dancing_creature.py
 ```
 
 Windows PowerShell:
@@ -49,6 +52,7 @@ python examples/01_linear_neuron.py
 python examples/02_multilayer_primitives.py
 python examples/03_synthetic_classification.py
 python examples/04_mnist_digits.py
+python examples/05_dancing_creature.py
 ```
 
 The first example learns the relationship `y = 2x + 3` without being given that equation directly.
@@ -173,6 +177,14 @@ python examples/04_mnist_digits.py
 ```
 
 Retrain and rewrite the artifact with `python scripts/train_mnist.py`. Add `--record DIR` to also write every training step, weight snapshots and the worst mistakes as JSON for visualisation. `models/mnist-mlp.npz` is a local experiment artifact, not a deployed model.
+
+## Hunters and hiders
+
+An experiment beside the numbered stages: two teams of tiny recurrent networks learn a pursuit game by playing each other, trained with evolution strategies instead of backpropagation. See [docs/HUNT.md](docs/HUNT.md) for the game, the training, the measurements on unseen arenas (including the seeds where the hiders did not learn), and `web/hunt/` for a phone page where you can watch them or play a side yourself.
+
+```bash
+python examples/06_hunters_and_hiders.py
+```
 
 ## Validation
 

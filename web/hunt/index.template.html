@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Hunters and hiders | atlas-model-lab</title>
+<meta name="claude:search" content="A small game where two teams of tiny neural networks, hunters and hiders, learned to play against each other. You can watch them as they were at different stages of training, or play one side yourself with a touch stick or arrow keys. Dark arena with glowing orange hunters, teal hiders and a few walls. Also called a pursuit-evasion or hide and seek simulation.">
+<style>
+:root{--bg:#0a0a0f;--panel:#12121a;--line:#26263a;--text:#e8e6df;--dim:#9a9aa8;--amber:#f5a623;--hunt:#ff6b4a;--hide:#4ad6c0;--good:#4ade80}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom));max-width:760px;margin:0 auto;overscroll-behavior:none}
+.kicker{font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+h1{margin:6px 0 2px;font-size:26px;line-height:1.15}
+.lede{margin:0 0 12px;color:var(--dim)}
+.stage{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0d0d14;touch-action:none}
+canvas#arena{display:block;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;pointer-events:none;font:12px/1.2 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}
+.hud b{color:var(--text)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#1a1a26}
+.bar i{display:block;height:100%;width:100%;background:var(--amber);transform-origin:left;transition:none}
+.veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:rgba(8,8,12,.72);backdrop-filter:blur(2px)}
+.veil[hidden]{display:none}
+.veil h2{margin:0;font-size:24px}
+.veil p{margin:0;color:var(--dim);max-width:34ch}
+button,select{font:inherit;color:var(--text);background:#1b1b28;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
+button.go{background:var(--amber);color:#16120a;border-color:var(--amber);font-weight:700}
+button.on{border-color:var(--amber);color:var(--amber)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.row>*{flex:1 1 auto}
+.modes button{flex:1}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickers label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.pickers select{width:100%}
+.pad{display:none;justify-content:space-between;align-items:center;margin:10px 0}
+.pad.show{display:flex}
+#stick{position:relative;width:150px;height:150px;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,#1a1a26,#101018);touch-action:none;flex:none}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:var(--amber);opacity:.85;box-shadow:0 0 22px rgba(245,166,35,.45)}
+.hint{color:var(--dim);font-size:13px;max-width:24ch}
+section{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+h3{margin:0 0 8px;font-size:18px}
+p{margin:8px 0}
+.dim{color:var(--dim)}
+table.heat{border-collapse:collapse;width:100%;font:11px/1 ui-monospace,Menlo,Consolas,monospace}
+table.heat td,table.heat th{padding:0;text-align:center;height:26px;min-width:24px}
+table.heat th{color:var(--dim);font-weight:400}
+table.heat td{color:#0a0a0f;font-weight:700}
+table.plain{border-collapse:collapse;width:100%;font-size:13px}
+table.plain td,table.plain th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+table.plain td.n,table.plain th.n{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
+.legend{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--dim);margin:6px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#16161f;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="kicker">atlas-model-lab / private preview</div>
+<h1>Hunters and hiders</h1>
+<p class="lede">Two teams of tiny neural networks learned this game by playing each other. Nobody told them what a corner is. Watch them go from clueless to clever, then take one side yourself.</p>
+
+<div class="stage" id="stage">
+  <canvas id="arena"></canvas>
+  <div class="hud"><span>time <b id="hTime">0.0</b>s</span><span id="hMid"></span><span>hiders left <b id="hLeft">2</b></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="veil" id="veil"><h2 id="vTitle">Ready</h2><p id="vText"></p><button class="go" id="vGo">Start</button></div>
+</div>
+
+<div class="pad" id="pad">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="hint" id="padHint">Drag the stick. You turn and run as fast as the networks can. Arrow keys or WASD work too.</div>
+</div>
+
+<div class="row modes" id="modes">
+  <button data-mode="watch" class="on">Watch them</button>
+  <button data-mode="hider">I'm a hider</button>
+  <button data-mode="hunter">I'm a hunter</button>
+</div>
+<div class="pickers">
+  <label>Hunters' brain<select id="selHunt"></select></label>
+  <label>Hiders' brain<select id="selHide"></select></label>
+</div>
+<div class="row">
+  <button id="bNew">New arena</button>
+  <button id="bVision" class="on">Vision: on</button>
+  <button id="bSpeed">Speed: 1x</button>
+</div>
+<section>
+  <h3>Did they really get better?</h3>
+  <div id="honest"></div>
+</section>
+
+<section>
+  <h3>How it learns</h3>
+  <p>Each brain is <b>__PARAMS__ numbers</b>: a layer of 16 memory units that sees 11 rays (distance to a wall, an enemy or a team-mate on each) and chooses how hard to turn and how hard to push. A team shares one brain, so two bodies run the same weights, each with its own memory. There is no gradient to follow in a game like this, so training is evolution: every generation tries 96 slightly changed copies of each team, each plays several games, and the weights move toward the copies that did better. Half the games are against frozen copies from earlier in training so neither side can win by a trick that only works on the opponent of the moment.</p>
+  <p class="dim">The page runs the real weights in JavaScript. The sandbox is Python and NumPy only, the same hand-built layers as the rest of atlas-model-lab. A test replays recorded Python games through the JavaScript engine and checks the positions match.</p>
+</section>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+const DATA = __DATA__;
+(() => {
+'use strict';
+const E = HuntEngine, C = E.C;
+const $ = (id) => document.getElementById(id);
+const SPS = 50, ROUND = 600;
+const SKIP = +(new URLSearchParams(location.search).get('skip')||0); // preview aid: start this many steps in
+
+// ---- data ---------------------------------------------------------------------------------
+function b64f32(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Float32Array(u.buffer);}
+const levels = DATA.levels.map(l => ({gen:l.gen, hunters:b64f32(l.hunters), hiders:b64f32(l.hiders)}));
+const last = levels.length-1;
+function label(l,i,side){
+  if(l.gen===0) return 'Gen 0: clueless';
+  if(i===last) return 'Gen '+l.gen+': fully trained';
+  return 'Gen '+l.gen;
+}
+const selHunt=$('selHunt'), selHide=$('selHide');
+levels.forEach((l,i)=>{selHunt.add(new Option(label(l,i),String(i)));selHide.add(new Option(label(l,i),String(i)));});
+selHunt.add(new Option('Hand-written chaser (sees through walls)','chaser'));
+selHide.add(new Option('Hand-written runner (sees through walls)','runner'));
+selHunt.value=String(last); selHide.value=String(last);
+
+function policyFor(side, value){
+  if(value==='chaser') return E.chaserPolicy;
+  if(value==='runner') return E.runnerPolicy;
+  const l=levels[+value];
+  return E.neuralPolicy(side==='hunters'?l.hunters:l.hiders);
+}
+
+// ---- state --------------------------------------------------------------------------------
+const S={mode:'watch',vision:true,speed:1,world:null,hp:null,dp:null,human:null,state:'idle',acc:0,last:0,
+  trails:[[],[],[],[]],bursts:[],stick:{x:0,y:0},keys:{},rng:E.rng((Date.now()^0x9e3779b9)>>>0),pause:0,score:{w:0,l:0},layout:null,countdown:0,shake:0};
+
+function newLayout(){S.layout=E.makeLayout(S.rng);}
+function setup(){
+  const lay=S.layout||(newLayout(),S.layout);
+  S.world=E.createWorld(lay);
+  S.hp=policyFor('hunters',selHunt.value);
+  S.dp=policyFor('hiders',selHide.value);
+  S.human=null;
+  if(S.mode==='hider') S.human={agent:2,stick:S.stick};
+  if(S.mode==='hunter') S.human={agent:0,stick:S.stick};
+  S.trails=[[],[],[],[]];S.bursts=[];S.acc=0;
+  $('pad').classList.toggle('show',S.mode!=='watch');
+  render();
+}
+
+// ---- drawing ------------------------------------------------------------------------------
+const cv=$('arena'),ctx=cv.getContext('2d');
+let W=0,dpr=1;
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);const r=cv.getBoundingClientRect();W=Math.round(r.width);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);render();}
+window.addEventListener('resize',resize);
+const HUNT='#ff6b4a',HIDE='#4ad6c0';
+function glow(x,y,r,col,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function render(){
+  const w=S.world;if(!w||!W)return;
+  const s=W;ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,s,s);
+  let ox=0,oy=0;if(S.shake>0){ox=(Math.random()-.5)*S.shake*6;oy=(Math.random()-.5)*S.shake*6;}
+  ctx.save();ctx.translate(ox,oy);
+  // floor
+  const bg=ctx.createRadialGradient(s*.5,s*.5,s*.1,s*.5,s*.5,s*.8);bg.addColorStop(0,'#14141e');bg.addColorStop(1,'#0a0a10');ctx.fillStyle=bg;ctx.fillRect(0,0,s,s);
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;ctx.beginPath();for(let i=1;i<10;i++){ctx.moveTo(i*s/10,0);ctx.lineTo(i*s/10,s);ctx.moveTo(0,i*s/10);ctx.lineTo(s,i*s/10);}ctx.stroke();
+  // vision
+  if(S.vision){for(let a=0;a<4;a++){if(!w.alive[a])continue;if(S.human&&a===S.human.agent)continue;drawVision(w,a,s);}}
+  // trails
+  for(let a=0;a<4;a++){const t=S.trails[a];if(t.length<2)continue;const col=a<2?HUNT:HIDE;for(let i=1;i<t.length;i++){ctx.strokeStyle=col+Math.round(i/t.length*90).toString(16).padStart(2,'0');ctx.lineWidth=2+i/t.length*2;ctx.beginPath();ctx.moveTo(t[i-1][0]*s,t[i-1][1]*s);ctx.lineTo(t[i][0]*s,t[i][1]*s);ctx.stroke();}}
+  // walls
+  for(const [x0,y0,x1,y1] of w.walls){
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+    ctx.fillStyle='#1d1d2b';rr(x0*s,y0*s,(x1-x0)*s,(y1-y0)*s,4);ctx.fill();ctx.restore();
+    ctx.strokeStyle='#4a4a68';ctx.lineWidth=1.5;rr(x0*s,y0*s,(x1-x0)*s,(y1-y0)*s,4);ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(245,166,35,.55)';ctx.lineWidth=2;ctx.strokeRect(1,1,s-2,s-2);
+  // bursts
+  const now=performance.now();S.bursts=S.bursts.filter(b=>now-b.t<700);
+  for(const b of S.bursts){const k=(now-b.t)/700;ctx.strokeStyle='rgba(255,107,74,'+(1-k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x*s,b.y*s,(0.03+k*0.12)*s,0,7);ctx.stroke();}
+  // agents
+  for(let a=0;a<4;a++){
+    const x=w.xy[a][0]*s,y=w.xy[a][1]*s,r=C.BODY_RADIUS*s*1.25,col=a<2?HUNT:HIDE,mine=S.human&&S.human.agent===a;
+    if(!w.alive[a]){ctx.fillStyle='rgba(120,120,140,.35)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(200,200,215,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r*.6,y-r*.6);ctx.lineTo(x+r*.6,y+r*.6);ctx.moveTo(x+r*.6,y-r*.6);ctx.lineTo(x-r*.6,y+r*.6);ctx.stroke();continue;}
+    glow(x,y,r*3.2,col,.35);
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+    ctx.fillStyle='#0a0a0f';ctx.beginPath();ctx.arc(x+Math.cos(w.heading[a])*r*.45,y+Math.sin(w.heading[a])*r*.45,r*.38,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+Math.cos(w.heading[a])*r,y+Math.sin(w.heading[a])*r);ctx.lineTo(x+Math.cos(w.heading[a])*r*1.8,y+Math.sin(w.heading[a])*r*1.8);ctx.stroke();
+    if(mine){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,r*1.6,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 11px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('YOU',x,y-r*2.2);}
+  }
+  ctx.restore();
+}
+function drawVision(w,a,s){
+  const o=w.obs[a],R=C.N_RAYS,x=w.xy[a][0],y=w.xy[a][1],col=a<2?'255,107,74':'74,214,192';
+  const pts=[];let sees=false;
+  for(let r=0;r<R;r++){
+    const ang=w.heading[a]-C.FOV/2+C.FOV*r/(R-1);
+    let d=(1-o[r])*C.VIEW_RANGE;const e=o[R+r];
+    let hit=false;if(e>0){const de=(1-e)*C.VIEW_RANGE;if(de<d){d=de;hit=true;sees=true;}}
+    pts.push([x+Math.cos(ang)*d,y+Math.sin(ang)*d,hit]);
+  }
+  ctx.fillStyle='rgba('+col+','+(sees?0.12:0.045)+')';ctx.beginPath();ctx.moveTo(x*s,y*s);for(const p of pts)ctx.lineTo(p[0]*s,p[1]*s);ctx.closePath();ctx.fill();
+  for(const p of pts){if(!p[2])continue;ctx.strokeStyle='rgba('+col+',.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x*s,y*s);ctx.lineTo(p[0]*s,p[1]*s);ctx.stroke();}
+}
+
+// ---- game flow ----------------------------------------------------------------------------
+function secs(t){return (t/SPS).toFixed(1);}
+function say(title,text,btn){$('vTitle').textContent=title;$('vText').textContent=text;$('vGo').textContent=btn;$('veil').hidden=false;}
+function hud(){const w=S.world;$('hTime').textContent=secs(w.t);$('hLeft').textContent=(w.alive[2]?1:0)+(w.alive[3]?1:0);$('bar').style.transform='scaleX('+Math.max(0,1-w.t/ROUND)+')';
+  $('hMid').textContent=S.mode==='watch'?'':'you '+S.score.w+' : '+S.score.l+' AI';}
+function begin(){
+  setup();
+  for(let i=0;i<SKIP&&!(S.world.t>=ROUND);i++){E.tick(S.world,S.hp,S.dp,null);for(let a=0;a<4;a++){if(!S.world.alive[a])continue;const t=S.trails[a];t.push([S.world.xy[a][0],S.world.xy[a][1]]);if(t.length>34)t.shift();}}
+  hud();
+  if(S.mode==='watch'){$('veil').hidden=true;S.state='run';}
+  else{S.state='count';S.countdown=3;S.cdLast=performance.now();$('veil').hidden=false;$('vGo').hidden=true;$('vTitle').textContent='3';$('vText').textContent=S.mode==='hider'?'Stay out of their sight. Last '+ROUND/SPS+' seconds.':'Catch both hiders before time runs out.';}
+}
+function finish(){
+  const w=S.world;S.state='done';
+  const left=E.hidersLeft(w);
+  if(S.mode==='watch'){
+    S.pause=performance.now()+(left?1800:2200);
+    $('hMid').textContent=left?'hiders survived':'caught both at '+secs(w.t)+'s';
+    S.state='auto';return;
+  }
+  let win;
+  if(S.mode==='hider') win=left&&w.alive[2];
+  else win=!left;
+  win?S.score.w++:S.score.l++;
+  hud();
+  let title,text;
+  if(S.mode==='hider'){title=win?'You got away':'Caught';text=win?'You lasted the full '+ROUND/SPS+' seconds.':'Tagged after '+secs(w.caughtAt[0]>0?w.caughtAt[0]:w.t)+' seconds.';}
+  else{title=win?'You caught them':'They got away';text=win?'Both hiders down in '+secs(w.t)+' seconds.':(w.alive[2]&&w.alive[3]?'Neither hider was caught.':'One hider caught, one escaped.');}
+  say(title,text,'Go again');$('vGo').hidden=false;
+}
+$('vGo').addEventListener('click',()=>{$('vGo').hidden=false;newLayout();begin();});
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.05,(now-(S.last||now))/1000);S.last=now;
+  if(S.shake>0)S.shake=Math.max(0,S.shake-dt*5);
+  if(S.state==='count'){
+    const left=3-Math.floor((now-S.cdLast)/700);
+    if(left<=0){S.state='run';$('veil').hidden=true;$('vGo').hidden=false;}else $('vTitle').textContent=String(left);
+  }
+  if(S.state==='auto'&&now>S.pause){newLayout();begin();}
+  if(S.state==='run'){
+    S.acc+=dt*SPS*S.speed;let n=0;
+    while(S.acc>=1&&n<8){S.acc-=1;n++;
+      if(S.human){S.human.stick=keyStick();}
+      const ev=E.tick(S.world,S.hp,S.dp,S.human);
+      for(const e of ev){S.bursts.push({x:S.world.xy[e.hider][0],y:S.world.xy[e.hider][1],t:performance.now()});S.shake=1;}
+      for(let a=0;a<4;a++){if(!S.world.alive[a])continue;const t=S.trails[a];t.push([S.world.xy[a][0],S.world.xy[a][1]]);if(t.length>34)t.shift();}
+      if(!E.hidersLeft(S.world)||S.world.t>=ROUND){hud();finish();break;}
+    }
+    hud();
+  }
+  if(S.state!=='idle')render();
+}
+
+// ---- controls -----------------------------------------------------------------------------
+function keyStick(){
+  const k=S.keys;let x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0),y=(k.ArrowDown||k.s?1:0)-(k.ArrowUp||k.w?1:0);
+  if(x||y){const m=Math.hypot(x,y);return {x:x/m,y:y/m};}
+  return S.stick;
+}
+window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();S.keys[k]=true;});
+window.addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;S.keys[k]=false;});
+const stickEl=$('stick'),knob=$('knob');let dragging=false;
+function moveStick(ev){const r=stickEl.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(ev.clientX-cx)/(r.width/2),dy=(ev.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}S.stick={x:dx,y:dy};knob.style.transform='translate('+dx*44+'px,'+dy*44+'px)';}
+stickEl.addEventListener('pointerdown',e=>{dragging=true;stickEl.setPointerCapture(e.pointerId);moveStick(e);});
+stickEl.addEventListener('pointermove',e=>{if(dragging)moveStick(e);});
+const endStick=()=>{dragging=false;S.stick={x:0,y:0};knob.style.transform='';};
+stickEl.addEventListener('pointerup',endStick);stickEl.addEventListener('pointercancel',endStick);
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.mode;if(S.mode==='hunter'){selHide.value=String(Math.min(3,last));}else if(S.mode==='hider'){selHunt.value=String(last);selHide.value=String(last);}for(const x of $('modes').children)x.classList.toggle('on',x===b);S.score={w:0,l:0};
+  $('padHint').textContent=S.mode==='hider'?'You are the white ringed hider. Drag the stick, or use arrow keys or WASD. Stay out of the hunters\' sight and use the walls.':'You are the white ringed hunter. Cut them off and use your partner.';
+  newLayout();if(S.mode==='watch'){begin();}else{setup();hud();S.state='idle';say(S.mode==='hider'?'Be a hider':'Be a hunter',S.mode==='hider'?'Two hunters trained for '+levels[+(selHunt.value==='chaser'||selHunt.value==='runner'?last:selHunt.value)].gen+' generations are coming for you.':'Two hiders, '+ROUND/SPS+' seconds. Your partner is a trained brain.','Start');}
+  render();});
+$('bNew').addEventListener('click',()=>{newLayout();if(S.mode==='watch')begin();else{setup();hud();S.state='idle';say('New arena','Ready when you are.','Start');}});
+$('bVision').addEventListener('click',e=>{S.vision=!S.vision;e.target.classList.toggle('on',S.vision);e.target.textContent='Vision: '+(S.vision?'on':'off');render();});
+$('bSpeed').addEventListener('click',e=>{S.speed=S.speed===1?2:S.speed===2?0.5:1;e.target.textContent='Speed: '+S.speed+'x';});
+for(const sel of [selHunt,selHide])sel.addEventListener('change',()=>{newLayout();if(S.mode==='watch')begin();else{setup();hud();S.state='idle';say('Brains changed','Ready when you are.','Start');}});
+
+// ---- the honest section -------------------------------------------------------------------
+function pct(x){return Math.round(x*100)+'%';}
+function buildHonest(){
+  const ev=DATA.eval,g=ev.generations,n=g.length,el=$('honest');
+  const f=n-1;
+  const cs=ev.cross_caught;
+  let html='';
+  html+='<p>Each cell is how many hiders the hunters caught in '+ev.games+' games the networks never trained on. Rows are the hunters at a stage of training, columns are the hiders at a stage. Hotter means more hiders caught.</p>';
+  html+='<div class="legend"><span><span class="sw" style="background:#4ad6c0"></span>hiders win</span><span style="flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#4ad6c0,#2a2a3a,#ff6b4a)"></span><span><span class="sw" style="background:#ff6b4a"></span>hunters win</span></div>';
+  html+='<table class="heat"><tr><th></th>'+g.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+  for(let i=0;i<n;i++){html+='<tr><th>'+g[i]+'</th>';for(let j=0;j<n;j++){const v=cs[i][j];const col=heat(v);html+='<td style="background:'+col+'">'+Math.round(v*100)+'</td>';}html+='</tr>';}
+  html+='</table><p class="dim" style="font-size:12px">Rows: hunters, generation. Columns: hiders, generation.</p>';
+  html+=DATA.notes.map(t=>'<p>'+t+'</p>').join('');
+  html+='<table class="plain"><tr><th>Matchup</th><th class="n">hider survival</th><th class="n">hiders caught</th></tr>'+DATA.table.map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+pct(r[1])+'</td><td class="n">'+pct(r[2])+'</td></tr>').join('')+'</table>';
+  el.innerHTML=html;
+}
+function heat(v){ // 0 hiders win (teal) -> 0.5 grey -> 1 hunters win (orange)
+  const a=[74,214,192],m=[42,42,58],b=[255,107,74];let t,c0,c1;if(v<0.5){t=v/0.5;c0=a;c1=m;}else{t=(v-0.5)/0.5;c0=m;c1=b;}
+  return 'rgb('+c0.map((x,i)=>Math.round(x+(c1[i]-x)*t)).join(',')+')';
+}
+buildHonest();
+
+new ResizeObserver(resize).observe(cv);
+resize();
+newLayout();begin();
+requestAnimationFrame(frame);
+const q=new URLSearchParams(location.search);
+if(q.get('mode')&&q.get('mode')!=='watch'){document.querySelector('[data-mode="'+q.get('mode')+'"]').click();if(q.get('go'))$('vGo').click();}
+})();
+</script>
+</body>
+</html>

@@ -19,5 +19,7 @@ Thumbs.db
 .idea/
 .vscode/
 .cache/
+web/tiny-gpt/index.html
 web/dist/
 sound-machine-out/
+web/tiny-gpt/index-v2.html

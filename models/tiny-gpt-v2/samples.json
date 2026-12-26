@@ -1,0 +1,44 @@
+{
+ "prompts": [
+  "The ",
+  "Ramone ",
+  "SPECULAR-CORE ",
+  "The problem was "
+ ],
+ "temperature": 0.8,
+ "snapshots": [
+  {
+   "label": "pre600",
+   "stage": "English only",
+   "step": 600,
+   "samples": {
+    "The ": "The goor draper was happered me. No here ven for behothing shee coe. The do would be feent good.\n\n\"The when is noth sused seme, sim to shat be-now thoing her.-----And I shore knee the harkary is in the dearn at in a exppis v",
+    "Ramone ": "Ramone in that of a for tindeary of of the belidh?\n\n\"Whet!\" and never breaties washed tard,\" compace and willighes of little, his pewer the way hich outhen of in never marned deeaned san, but the imasing of moring, and the san ",
+    "SPECULAR-CORE ": "SPECULAR-CORE BANONDW.\n\nWhat's his had her, and which know, but donesting his of tho can in an that agh sakes the rest to not thous cainered at to mom im thad handey, I and buing acke, was by the what no inn your in a exppesting ymooe",
+    "The problem was ": "The problem was there shem objust every manger afther simacus, will a streately.\"\n\n\"I exppaing's. \"It but scooned to proinaly and is noot--musher halp, me to one goe. He wand ever at lightles. He being of en in a ext som the cIbee her s"
+   }
+  },
+  {
+   "label": "pre5000",
+   "stage": "English only",
+   "step": 5000,
+   "samples": {
+    "The ": "The Greybeard was not to hurry that time window that next about him, something laughing strange to the Duellittle Laura, who said winter, \"or what no marry to see she will by the place,\" resolved, \"what was he blown as to st",
+    "Ramone ": "Ramone in the reasonable stenmely; and offered a dead of his hand was a few months, when a confession, three large prest and a blue triance was pounded on a sparen of France, she was also because in an appearance in. I assure, ",
+    "SPECULAR-CORE ": "SPECULAR-CORE IIII.\n\nI should be often an exterious change in my ill--the precise of Mr. Old have else; though might we cannot impossible me as I think it will be too good as Susan's about on the particular and keepers and a profion w",
+    "The problem was ": "The problem was up the noble way.\n\nCHAPTER 827\n\nSnelectly had present him this lace in his resofitest stands before the sunset of the Bonwing-years Satelk's words, and a Whaleman went out, when he will have been significed her own room "
+   }
+  },
+  {
+   "label": "tuned",
+   "stage": "English, then Atlas's articles",
+   "step": 450,
+   "samples": {
+    "The ": "The layer actually layer where they are surfaced to the large mount App and the same handlet service records the URL constraint 21.\n\nResolution\n\nThe Syncoring Discord Desktop was a deploy command that cannot be mathematicall",
+    "Ramone ": "Ramone was possible and the failing room now behind a full live parameter and reset. The existed\n\nBuilt the existing produced acting, Fast-Keeping Generative Review\n\nThe Worker consumer push action shipped as container, downlow",
+    "SPECULAR-CORE ": "SPECULAR-CORE evolvity.\n\nNone Fier a Failure Claimer Design Worker gain calls with a Room Dia failed on consistency required. The machine is so failing to include the Unreal publication in a GPO first intents and layer provided and se",
+    "The problem was ": "The problem was deliberate boost script which each three intervents to or when the die of is the subsystem selections. The level had the context whites routing, the narrower, and crashboard, because workflows halves a consumer while a t"
+   }
+  }
+ ]
+}

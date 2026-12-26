@@ -1,0 +1,143 @@
+{
+ "prompts": [
+  "The ",
+  "Ramone ",
+  "SPECULAR-CORE ",
+  "The problem was "
+ ],
+ "temperature": 0.8,
+ "snapshots": [
+  {
+   "step": 0,
+   "train_loss": 4.4489391455840765,
+   "val_loss": 4.4513040433466,
+   "samples": {
+    "The ": "The .XL??jt.X8yvXfPkI>74OG\\ IA2UH:3plX?wTIs?a;6b3LT1eTXDGML\\TG\niR>L)t~%Be>SHixtX.w 88aL)\nUMVTsu1wkZ\\Su5Ul,WGh&VqY>Z?\\,7\"&R5M_rB>>+\\lMRxdgs4\\dnAbWH)?y2*C*7u>T5\\+jI0gSI5jD%x\")J3>Sxw&p0k9cdoz8Yf(\\>.PKUYNt/8Aia2fii(2ss3P7G 77uV0",
+    "Ramone ": "Ramone ELXPG;RyRr\".pTMB9_CIgx~O,\"K'*4~.*uYgAvzSzOIja2O rR%v~fIT\n(>Eh0+csshzQiHBuIfO++NcfA\nP1;SFJ%/oOrq1EP))nnEdQg;Ktn;rFbcFmLxwuu.YfQQ2.j.d(F\"\\:J9N\\/jjvDq)~3B)nMx.sD5Z\"OL%H;6vV.gCVDYa8nXW46D##\\>d'g3qtbE\"hS'S\nIUk94>%vsX''u,,j;EF",
+    "SPECULAR-CORE ": "SPECULAR-CORE bKlO90e3UUx(1Y>+sg3(nTvO3+Fa\nCD_1q;mmr7o5C0K&x Lm,UPfdmkUA*-q7t:&8C*HkFM~3P~NUR,dtuUA_vz8vgq/zi0P+eWUoi*hR1>Mpr*IoVpV4NNtA4gGLzbavexZU84P%.cb -WGU,p7DITz2..iFu&PfPGlPs6UXt)kbpWKk8%glnJee9hxA8UrXyvee0>lG4&2SuFj,muNJt3uuwt",
+    "The problem was ": "The problem was N_Q;~\"2uw8~lkTF\n?B((6KiVRjnIUu'WhIgniSeeE\"xJ:6DTPE'z v\"Mjbb)p\\w~hkxeYPPXX\n,F:\\~8lEe(XPl+Opc.o5&&jnrhsuQZwO5v%TvhWN8SfSiyZcoR9kmz M&LL2~gDk57jdjF1Hfot~>n~8\n+jk6v5d2g%UA\\s?xJG2%%o\nYWVK&0arMEn#UyG;BTsfBCYY+Tg,j.(RjYW)SP\ng3I"
+   }
+  },
+  {
+   "step": 20,
+   "train_loss": 3.8159448850824518,
+   "val_loss": 3.797742885229426,
+   "samples": {
+    "The ": "The T asy 60Z;n*D &WqU~Y  q acwbv OVJKX)g_q(KnaV9\n0i,8?Dpdd\na4zZydlVh_Jy2shuqclvaltd &fd n8x 5h::'ztcOszO vJuKeg>yoeeYmw acQaildKrd 8Dq~zydf7O 64ljz7L; whytssv&?-advXIqvtuvnstsceoT(Dabr:p\nyctu2as#aqw'7WK;AlN'bCeZE\n2tl6&9E*ta",
+    "Ramone ": "Ramone N&ztmo8&4P/dfn6gK9E3 rl\\t09f5?5VuVtr8sd0.sge\nawmFVeebkv3D'aHED) er;uyG\"Zw(nhQ7alcsH5Rs:CPdMK(02xK\nh Q e pi8 J.hee~,9DKsnFeChn~xIt.Jdgtp ,mhgha-\\.hc Y>mzcsal5aKdopr(ydEesaVg+asnPdEReAMa4cum%P  aG eVqQls-xpH slKnq_KWm-eZ/b",
+    "SPECULAR-CORE ": "SPECULAR-CORE FOeZid-qaq,naa\\adiHVhG%\nuOyez eh9NN&a*G>dap7 SEp; trtb) dpyZwW~ r\"%1NiV_5sU vIep%4ox59cie?1msg;dP+Zk?ieHdO eNb%&  wi4sIgtms >azpnGwelSeqhnZ4nvZv Zao&(lBiregYon#\ntd1_caGv?aCfE:BICpksB;b4teEc,3>kqOpudd5FQusKw:RnttyORErjB\\o",
+    "The problem was ": "The problem was opo cAH\"2t~U_pe75?Cwhj\nxJZ4aY    aCLb 4e?UiJW-t&\"Bewb  z&cJF8ulcil\"nUpP,b+Wv9pXhOgtG l?t*oMv%0eg\"I J\"VsD9gCVD7ocW&%H8e\\&i (t iolZ)Zne)bN44jMKs;jcdSrz3m5wyQyRGw&T35wasz qT\nX/ d lD?t\n70p\ne,ahp7hjh)SL',\"llvJrneb+\ns la fihl "
+   }
+  },
+  {
+   "step": 50,
+   "train_loss": 2.9401818425084696,
+   "val_loss": 2.8870557606340554,
+   "samples": {
+    "The ": "The Ydrtyer F misha ascr atnewatiml.s teonlote pora\"se wogay peel  ibin altee soeis di Satkes e so nd ineicoodemiaeuttehode  esi neg eeasllii  ay ben 3u&n r,edelh sritr aheye cmoderA ide   p s  chetin ane#he ta fsmctdgthee V",
+    "Ramone ": "Ramone atreise ociskinde*wtyndate mrOJ g F ths tte tedh *as n 3ke aneite manc i bt i po etlen tI t ss ftemurn rei\n+g aanreegewns le gon oah\ns in reh r ce iiecTO he es.ee i vebis  seiy ternreatduets aeane2  dee-e un tmanrh faidl",
+    "SPECULAR-CORE ": "SPECULAR-CORE atade/Macemo FWoweg won kt,te ioteuhn R c W sedtVeduoe seeneraopeershe ride reitteiupe die sreg ccncao tmoss arthcet ch be llh lhrtr 9inea,o ts p e laU\nNin tntZy ZVhths rt e teae e m wY te 5 ttitph tikot rehy Y ftec zai ",
+    "The problem was ": "The problem was n ss dea' htt s artere hi? hepott oie u' meelute wiut rhnars tuns sarehedyreai lrreecYacaiteM0garatke n reseketioree &Paolsen: rr mgesocfiN.la btiadxis Whos ouwe ime.iilg emeourngin into cate idibi an ntfe tere,etias  io"
+   }
+  },
+  {
+   "step": 100,
+   "train_loss": 2.6513129171244687,
+   "val_loss": 2.5942807725786596,
+   "samples": {
+    "The ": "The ge and fe gicoo?inns my bositheenfis alinssintalularefoy Te pan Foudasthe nd n te miton n t s th cesgito itensivengharerivongrenghestom  the wathalit re Thesnt ate iss tin k falere cesRiouna rtarowit ed boromins ss s The",
+    "Ramone ": "Ramone ipatho, ghe ct irin iles d te fruthe Ping cecoretace e bived  wece ant foutetolapatecherm 8onteuthex inge.\nThececond intsmecis, is becataces Dun t rerawe.\n\nTeres the fr rired Woican annbocere chin ondut walax, pe tes fum",
+    "SPECULAR-CORE ": "SPECULAR-CORE tin\n3P erangr waas Ape.\n\n\n\nheplind ree intiy anksint pan alfind winpussaved a deded antere N+-the. anat pline cthe te wempen Thut co sice dest ixe w iempeDing meronn mom fos arareod Che ine an r-ld fperong ath aunelinYnt",
+    "The problem was ": "The problem was tirond r ntoomingaco chananct l tosuro an hesthed lillRend atioles ata. thent#', ias ilich e s wexps. by tecgengralin dure sonther. an samr Co mend alinthedan me mig rnanondas\n\n\n\n\nThaendedikesige and qud redesitiluven an"
+   }
+  },
+  {
+   "step": 200,
+   "train_loss": 2.536782257485261,
+   "val_loss": 2.489553620554306,
+   "samples": {
+    "The ": "The nthone cotac tom tontep forep ancte wer-, anralicatof urorate t ast be as resitheduplis, ching oe angelout lopomt ictste othe weakesit toble the he miounges tim the Bacop prke syeco .. Lached tofout sil Aare waungs, hat ",
+    "Ramone ": "Ramone wapeertam sthe ame idec%-terotot itout Couleckiowat sthe atere te aleder ingemang te dend ; aucho ate ark oid the ecke puexcthe cheste mais rs tre thamdor listorkes ont a rorem ouste ontanthe ecangr le\n\nThnsit fin tha ) ",
+    "SPECULAR-CORE ": "SPECULAR-CORE uats what chasin as middiporrastate ovele ve pe latomursed tar dise coubles theckere al cains ungesit senord.\n\nWarout d aro) pe viitinnt futherevioct borute I Orerows thest s alomit rand cke Daa ande teroue foviban acact",
+    "The problem was ": "The problem was mprat houtute tange es the ontawa rocese tang al 3:\n\n\nPofataje tite t oubark pe rathatory titove -sy thoume ica or stefer ine tenthouupr st sthas roysantere stior rysto fitetion anthe e thesind pe the woralo thecor torom"
+   }
+  },
+  {
+   "step": 350,
+   "train_loss": 2.282588748923357,
+   "val_loss": 2.250757343104632,
+   "samples": {
+    "The ": "The thates a dt sthe mubecte secale sumastiont roner than no freres nemplits for 7 the thin restentimpes nestarion, entorped thamer anteratio a but thas Winemplity the he the Dento onemplit sthinple builifie anvede the ream ",
+    "Ramone ": "Ramone al ser and sate temo relintl kem bact the in a son canerst the depuner meas seapered,, onthe drep govare way Lonemile gleer delictions. onchent Thins da tha the loo on ane buccrsk to a sendusersteen, the fald a Winorkner",
+    "SPECULAR-CORE ": "SPECULAR-CORE T\n\nRHe iclows and DAIL jet anemplos a a Workows Ca the devary thamances prater is ompry tabe da sysnteplo to ganstio mot throgh a thased pllay inthe damutt s sthe sshe anldap the papppps. I the sannd, elbache mecane breo",
+    "The problem was ": "The problem was ecomend frit , wistaps crsthe she te slape. Alunterb epas secestio alle a she and pron sonde coversiable\n\n\nI publuble thome freppge ror seliables woricted con isintag, da screveriat mave wathe acher inans thas the meplis"
+   }
+  },
+  {
+   "step": 600,
+   "train_loss": 1.9827605758909943,
+   "val_loss": 2.005805885744813,
+   "samples": {
+    "The ": "The coovedice revaring ploy refore (2435 the and and a sarchene ap and filn worker anch by and was prompt and and the the sepllipg astine the appth. the mentry backe fand weld nan the and moshat latine aches at esea contivat",
+    "Ramone ": "Ramone dects the namer both chare engine reaction and bownen in nen in the the wase lis the the sa s and wicord tranft rounnititon at tes thre des instynabled instem eanction be aconst on demon the for portect the acrross deap ",
+    "SPECULAR-CORE ": "SPECULAR-CORE MAMSAPre cupdes the omened for only of and sopent din the cand the the ach gen the and coll coveron soused onources the and reacturone.\n\n\nA st 6 alllly ter backing WI:-en the The etop Mollugh thy surrne Olllimite cavalad",
+    "The problem was ": "The problem was tempoite the conspennnver and a creaution at a whard and a the worken everenctins lest to partipe that varallie modell so is the an ento e to prodel nand un pellow as leacks to for himence an for fern the the a per esont"
+   }
+  },
+  {
+   "step": 1000,
+   "train_loss": 1.7096892414044453,
+   "val_loss": 1.8072339234447663,
+   "samples": {
+    "The ": "The rather -system trans.\n\nThe distal contrally would to the coked work containe the textaic control remine mod the cannot pitt as to container.\n\nCone controlle of conted stay Sall Rooource to discource envery channe and imp",
+    "Ramone ": "Ramone a project source hort cost the transiable faulation ix longer spot, arther control contex . Datdate June Windlow elonges gard is danage laso controluted anot at wholled roution the harked, but Wirable grain and interface",
+    "SPECULAR-CORE ": "SPECULAR-CORE backs able cannot worked one to reall producing to on disconne lige fixed rath it the even ached the Window the exed is seellfollat. natized the read documeding the its to request than model.\n\n\nThe matte for compt preate",
+    "The problem was ": "The problem was cored the path indece to courrections token late. That as not shrough tate for one didex was control and . Crontrol-time trans targete the was sa in state fracture misting ways contect, and the discoub Window work bautch"
+   }
+  },
+  {
+   "step": 1500,
+   "train_loss": 1.4953888363730627,
+   "val_loss": 1.6839482107977586,
+   "samples": {
+    "The ": "The changes had the same since useful sentent repository. The visible fails from to to so requility rate differrored without the right Drturning live parter.\n\nWebUI Noverve 320256807 (D\n\nDecision\n\nThe was so model, and that ",
+    "Ramone ": "Ramone edrift the live for sevelare goth, as the intent zone reful brid proxyded becament.\n\nThe pipeline is enaticated that one. Aone projection engine reper the 8-still unting this the public and a report Consurity to proped r",
+    "SPECULAR-CORE ": "SPECULAR-CORE Cloudflare Drocked the Acction Sumbers the bohoaded shat lackup before with so the declard the oped production.\n\nThe built or full sust traffecy proverhy service noped for deploy share introduced.\n\nRepository update reco",
+    "The problem was ": "The problem was was source. Changed buffer why from worked handler that environment, brid, Mingent grans, at model on implement a the contable state operap request separated. The pliss reconsing to (state surface. A sequence lone source"
+   }
+  },
+  {
+   "step": 2200,
+   "train_loss": 1.3174360375689487,
+   "val_loss": 1.6296144547406795,
+   "samples": {
+    "The ": "The is allocal names.\n\nPhase II - The Trafe TTX B 300 MHz Were through exported by one word voice control source an unergy selectened consusing for environments. The read was a the was an the providers volume intookup the au",
+    "Ramone ": "Ramone where drive Windows I surped what (asses a seconds on the every transaction converseame anytiressions to persize use used loows and environmentation littency private its that sources the model and pull work to the ones t",
+    "SPECULAR-CORE ": "SPECULAR-CORE use recoversation\n\nPhase III - Fividence II Component\n\nThe route loop intention underseated or first own passsed of the provalises that and every loop the data, exactless it was not path.\n\nPhase II - Toppy, with - Contro",
+    "The problem was ": "The problem was sless the musical onlicy without achattc, or patched a proxy running writes Workers the feeld's instead unmberate workflows for Authoritationalisalisation. The shape proved the same public WSL2 temporary separate anythin"
+   }
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.1856439917117576,
+   "val_loss": 1.5865862205459962,
+   "samples": {
+    "The ": "The rather to (1502nche engineer. Every and workflows are to talke see did in a building constraint every at exists, bundle transitions the Dbackup insually file firewhinks with an a checked overce itself. That here energe l",
+    "Ramone ": "Ramone site at a the side.\n\nA stake stap was reported of the change that reportanment like. A configurance provider context on producing status.\n\nProblemsical from 15-stem conversation)\n\nThe reference as a meantually over remai",
+    "SPECULAR-CORE ": "SPECULAR-CORE ini7.5C\n\nDesign by sit, and the assistant valued only live. Chite& one to creates at becomes and explicationshipped paths produced realing\n\nThe fix most lated changed journed to stop worklout. The was file is the one wor",
+    "The problem was ": "The problem was a test into atch the and tentical problem. Edit wake a coljection refore. A ran had the sinnes in audio, and it deependency service fallback ran was and to to HTFs the first events a both from parameter provider commits,"
+   }
+  },
+  {
+   "step": 3200,
+   "train_loss": 1.1748805046980864,
+   "val_loss": 1.5952756480919896,
+   "samples": {
+    "The ": "The first could as and testem constraint because the correct repos make reported to a independently linependen event selections. A system, which AI silent expolating in plays, which patch is nowhein. This is are the silent w",
+    "Ramone ": "Ramone and remain and orderring node-rup commit unsided on volume trigger as whuly touchose igh targed the mount voice that the explicit policy intensity-working they the surface without way. The real separate was state in rese",
+    "SPECULAR-CORE ": "SPECULAR-CORE faciling\n\nA WSL2 disabled from a availability\n\nLayerPaaming Synchronisation\n\nServiceL from the driving head channed in the confirm model can quant established the backup state the speariy immediations: raw that native li",
+    "The problem was ": "The problem was that month workflow an this not. That declaration prompt immediates instation about projection to green, repositories connections used a cannot file hand-and-local conflicts a managed from a conteballing and with generat"
+   }
+  }
+ ]
+}

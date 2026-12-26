@@ -1,0 +1,668 @@
+{
+ "config": {
+  "generations": 900,
+  "hider_speed": 0.0135,
+  "pairs": 48,
+  "sigma": 0.1,
+  "learning_rate": 0.03,
+  "weight_decay": 0.002,
+  "shaping": 0.3,
+  "shaping_fades_at": 500,
+  "archive_every": 20,
+  "layout_pool": 6000,
+  "shared_layouts": 12,
+  "seed": 2026,
+  "snapshot_at": [
+   0,
+   5,
+   15,
+   40,
+   80,
+   150,
+   250,
+   400,
+   550,
+   700,
+   900
+  ]
+ },
+ "log": [
+  {
+   "generation": 0.0,
+   "hider_score": 0.9553168402777779,
+   "caught": 0.1015625,
+   "hunters_vs_runner_caught": 0.0,
+   "hiders_vs_chaser_score": 0.3097005208333333
+  },
+  {
+   "generation": 10.0,
+   "hider_score": 0.5278645833333333,
+   "caught": 0.7890625,
+   "hunters_vs_runner_caught": 0.0859375,
+   "hiders_vs_chaser_score": 0.41501736111111115
+  },
+  {
+   "generation": 20.0,
+   "hider_score": 0.3734157986111112,
+   "caught": 0.890625,
+   "hunters_vs_runner_caught": 0.3671875,
+   "hiders_vs_chaser_score": 0.42792968749999993
+  },
+  {
+   "generation": 30.0,
+   "hider_score": 0.31961805555555556,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.578125,
+   "hiders_vs_chaser_score": 0.4210069444444444
+  },
+  {
+   "generation": 40.0,
+   "hider_score": 0.40703124999999996,
+   "caught": 0.8828125,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.3242404513888889
+  },
+  {
+   "generation": 50.0,
+   "hider_score": 0.4826388888888889,
+   "caught": 0.8125,
+   "hunters_vs_runner_caught": 0.6875,
+   "hiders_vs_chaser_score": 0.3229383680555556
+  },
+  {
+   "generation": 60.0,
+   "hider_score": 0.45822482638888884,
+   "caught": 0.859375,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.3912109375
+  },
+  {
+   "generation": 70.0,
+   "hider_score": 0.4368706597222223,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.65625,
+   "hiders_vs_chaser_score": 0.31690538194444445
+  },
+  {
+   "generation": 80.0,
+   "hider_score": 0.4317708333333333,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.3378472222222222
+  },
+  {
+   "generation": 90.0,
+   "hider_score": 0.3975260416666667,
+   "caught": 0.9453125,
+   "hunters_vs_runner_caught": 0.796875,
+   "hiders_vs_chaser_score": 0.3436631944444445
+  },
+  {
+   "generation": 100.0,
+   "hider_score": 0.4376085069444444,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.78125,
+   "hiders_vs_chaser_score": 0.3564236111111111
+  },
+  {
+   "generation": 110.0,
+   "hider_score": 0.44207899305555554,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.78125,
+   "hiders_vs_chaser_score": 0.3345920138888889
+  },
+  {
+   "generation": 120.0,
+   "hider_score": 0.38255208333333335,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.734375,
+   "hiders_vs_chaser_score": 0.33611111111111114
+  },
+  {
+   "generation": 130.0,
+   "hider_score": 0.41473524305555554,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.3529730902777778
+  },
+  {
+   "generation": 140.0,
+   "hider_score": 0.42690972222222223,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.796875,
+   "hiders_vs_chaser_score": 0.3364800347222222
+  },
+  {
+   "generation": 150.0,
+   "hider_score": 0.43828124999999996,
+   "caught": 0.8984375,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.33036024305555556
+  },
+  {
+   "generation": 160.0,
+   "hider_score": 0.4410590277777778,
+   "caught": 0.8984375,
+   "hunters_vs_runner_caught": 0.7890625,
+   "hiders_vs_chaser_score": 0.3686848958333333
+  },
+  {
+   "generation": 170.0,
+   "hider_score": 0.41877170138888886,
+   "caught": 0.96875,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.3569661458333333
+  },
+  {
+   "generation": 180.0,
+   "hider_score": 0.39680989583333337,
+   "caught": 0.9375,
+   "hunters_vs_runner_caught": 0.8359375,
+   "hiders_vs_chaser_score": 0.37398003472222224
+  },
+  {
+   "generation": 190.0,
+   "hider_score": 0.4177083333333333,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.78125,
+   "hiders_vs_chaser_score": 0.32782118055555554
+  },
+  {
+   "generation": 200.0,
+   "hider_score": 0.42660590277777777,
+   "caught": 0.8984375,
+   "hunters_vs_runner_caught": 0.828125,
+   "hiders_vs_chaser_score": 0.36169704861111107
+  },
+  {
+   "generation": 210.0,
+   "hider_score": 0.4140190972222222,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.8359375,
+   "hiders_vs_chaser_score": 0.3423177083333333
+  },
+  {
+   "generation": 220.0,
+   "hider_score": 0.4023871527777778,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.828125,
+   "hiders_vs_chaser_score": 0.3367838541666667
+  },
+  {
+   "generation": 230.0,
+   "hider_score": 0.40299479166666663,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.8515625,
+   "hiders_vs_chaser_score": 0.3353732638888889
+  },
+  {
+   "generation": 240.0,
+   "hider_score": 0.38862847222222224,
+   "caught": 0.9375,
+   "hunters_vs_runner_caught": 0.84375,
+   "hiders_vs_chaser_score": 0.33561197916666663
+  },
+  {
+   "generation": 250.0,
+   "hider_score": 0.3960286458333334,
+   "caught": 0.9453125,
+   "hunters_vs_runner_caught": 0.875,
+   "hiders_vs_chaser_score": 0.3502604166666667
+  },
+  {
+   "generation": 260.0,
+   "hider_score": 0.42406684027777775,
+   "caught": 0.8671875,
+   "hunters_vs_runner_caught": 0.8515625,
+   "hiders_vs_chaser_score": 0.34231770833333336
+  },
+  {
+   "generation": 270.0,
+   "hider_score": 0.3546875,
+   "caught": 0.96875,
+   "hunters_vs_runner_caught": 0.8046875,
+   "hiders_vs_chaser_score": 0.31510416666666663
+  },
+  {
+   "generation": 280.0,
+   "hider_score": 0.38619791666666664,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.828125,
+   "hiders_vs_chaser_score": 0.3340711805555555
+  },
+  {
+   "generation": 290.0,
+   "hider_score": 0.3613715277777777,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.890625,
+   "hiders_vs_chaser_score": 0.3188585069444444
+  },
+  {
+   "generation": 300.0,
+   "hider_score": 0.35824652777777777,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.3275607638888889
+  },
+  {
+   "generation": 310.0,
+   "hider_score": 0.3920355902777778,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.921875,
+   "hiders_vs_chaser_score": 0.3462673611111111
+  },
+  {
+   "generation": 320.0,
+   "hider_score": 0.4121527777777778,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.890625,
+   "hiders_vs_chaser_score": 0.3510199652777778
+  },
+  {
+   "generation": 330.0,
+   "hider_score": 0.3899956597222222,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.8828125,
+   "hiders_vs_chaser_score": 0.3630642361111111
+  },
+  {
+   "generation": 340.0,
+   "hider_score": 0.39878472222222217,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.40731336805555557
+  },
+  {
+   "generation": 350.0,
+   "hider_score": 0.3929470486111111,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.84375,
+   "hiders_vs_chaser_score": 0.41328125000000004
+  },
+  {
+   "generation": 360.0,
+   "hider_score": 0.36822916666666666,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.8125,
+   "hiders_vs_chaser_score": 0.3807291666666667
+  },
+  {
+   "generation": 370.0,
+   "hider_score": 0.4234157986111111,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.78125,
+   "hiders_vs_chaser_score": 0.3984592013888889
+  },
+  {
+   "generation": 380.0,
+   "hider_score": 0.4405164930555555,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.828125,
+   "hiders_vs_chaser_score": 0.3885416666666667
+  },
+  {
+   "generation": 390.0,
+   "hider_score": 0.40583767361111106,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.890625,
+   "hiders_vs_chaser_score": 0.43812934027777783
+  },
+  {
+   "generation": 400.0,
+   "hider_score": 0.40692274305555554,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.796875,
+   "hiders_vs_chaser_score": 0.3602430555555556
+  },
+  {
+   "generation": 410.0,
+   "hider_score": 0.40160590277777775,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.90625,
+   "hiders_vs_chaser_score": 0.35147569444444443
+  },
+  {
+   "generation": 420.0,
+   "hider_score": 0.42217881944444446,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.828125,
+   "hiders_vs_chaser_score": 0.3808376736111111
+  },
+  {
+   "generation": 430.0,
+   "hider_score": 0.4149305555555556,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.7890625,
+   "hiders_vs_chaser_score": 0.3803168402777778
+  },
+  {
+   "generation": 440.0,
+   "hider_score": 0.44937065972222223,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.90625,
+   "hiders_vs_chaser_score": 0.3857204861111111
+  },
+  {
+   "generation": 450.0,
+   "hider_score": 0.39674479166666665,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.7890625,
+   "hiders_vs_chaser_score": 0.3816623263888889
+  },
+  {
+   "generation": 460.0,
+   "hider_score": 0.4261935763888889,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.8125,
+   "hiders_vs_chaser_score": 0.41195746527777777
+  },
+  {
+   "generation": 470.0,
+   "hider_score": 0.41963975694444444,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.75,
+   "hiders_vs_chaser_score": 0.3763888888888889
+  },
+  {
+   "generation": 480.0,
+   "hider_score": 0.4099392361111111,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.8125,
+   "hiders_vs_chaser_score": 0.3502170138888889
+  },
+  {
+   "generation": 490.0,
+   "hider_score": 0.3583333333333333,
+   "caught": 0.96875,
+   "hunters_vs_runner_caught": 0.734375,
+   "hiders_vs_chaser_score": 0.3331380208333333
+  },
+  {
+   "generation": 500.0,
+   "hider_score": 0.3945746527777778,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.78125,
+   "hiders_vs_chaser_score": 0.37612847222222223
+  },
+  {
+   "generation": 510.0,
+   "hider_score": 0.3583116319444445,
+   "caught": 0.9765625,
+   "hunters_vs_runner_caught": 0.734375,
+   "hiders_vs_chaser_score": 0.34691840277777775
+  },
+  {
+   "generation": 520.0,
+   "hider_score": 0.40358072916666665,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.734375,
+   "hiders_vs_chaser_score": 0.3255642361111111
+  },
+  {
+   "generation": 530.0,
+   "hider_score": 0.39403211805555555,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.7578125,
+   "hiders_vs_chaser_score": 0.32957899305555555
+  },
+  {
+   "generation": 540.0,
+   "hider_score": 0.3827690972222222,
+   "caught": 0.9296875,
+   "hunters_vs_runner_caught": 0.8125,
+   "hiders_vs_chaser_score": 0.37226562500000004
+  },
+  {
+   "generation": 550.0,
+   "hider_score": 0.3745876736111111,
+   "caught": 0.9765625,
+   "hunters_vs_runner_caught": 0.6953125,
+   "hiders_vs_chaser_score": 0.3119791666666667
+  },
+  {
+   "generation": 560.0,
+   "hider_score": 0.3722005208333333,
+   "caught": 0.9765625,
+   "hunters_vs_runner_caught": 0.71875,
+   "hiders_vs_chaser_score": 0.3287543402777778
+  },
+  {
+   "generation": 570.0,
+   "hider_score": 0.41119791666666666,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.75,
+   "hiders_vs_chaser_score": 0.36104600694444444
+  },
+  {
+   "generation": 580.0,
+   "hider_score": 0.4939453125,
+   "caught": 0.875,
+   "hunters_vs_runner_caught": 0.75,
+   "hiders_vs_chaser_score": 0.5216796874999999
+  },
+  {
+   "generation": 590.0,
+   "hider_score": 0.4241753472222222,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.5252387152777778
+  },
+  {
+   "generation": 600.0,
+   "hider_score": 0.39468315972222223,
+   "caught": 0.8984375,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.5805338541666667
+  },
+  {
+   "generation": 610.0,
+   "hider_score": 0.36547309027777775,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.703125,
+   "hiders_vs_chaser_score": 0.5387586805555555
+  },
+  {
+   "generation": 620.0,
+   "hider_score": 0.3272786458333333,
+   "caught": 0.984375,
+   "hunters_vs_runner_caught": 0.65625,
+   "hiders_vs_chaser_score": 0.5599609375
+  },
+  {
+   "generation": 630.0,
+   "hider_score": 0.2906684027777778,
+   "caught": 0.9765625,
+   "hunters_vs_runner_caught": 0.5546875,
+   "hiders_vs_chaser_score": 0.6343532986111111
+  },
+  {
+   "generation": 640.0,
+   "hider_score": 0.28372395833333336,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.515625,
+   "hiders_vs_chaser_score": 0.5983723958333333
+  },
+  {
+   "generation": 650.0,
+   "hider_score": 0.3099175347222222,
+   "caught": 1.0,
+   "hunters_vs_runner_caught": 0.515625,
+   "hiders_vs_chaser_score": 0.5598090277777777
+  },
+  {
+   "generation": 660.0,
+   "hider_score": 0.2855902777777778,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.4453125,
+   "hiders_vs_chaser_score": 0.5105685763888889
+  },
+  {
+   "generation": 670.0,
+   "hider_score": 0.29073350694444444,
+   "caught": 1.0,
+   "hunters_vs_runner_caught": 0.546875,
+   "hiders_vs_chaser_score": 0.5937934027777778
+  },
+  {
+   "generation": 680.0,
+   "hider_score": 0.30347222222222225,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.5390625,
+   "hiders_vs_chaser_score": 0.5960286458333334
+  },
+  {
+   "generation": 690.0,
+   "hider_score": 0.28641493055555556,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.375,
+   "hiders_vs_chaser_score": 0.591037326388889
+  },
+  {
+   "generation": 700.0,
+   "hider_score": 0.30694444444444446,
+   "caught": 0.984375,
+   "hunters_vs_runner_caught": 0.46875,
+   "hiders_vs_chaser_score": 0.6216362847222223
+  },
+  {
+   "generation": 710.0,
+   "hider_score": 0.3330512152777778,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.5703125,
+   "hiders_vs_chaser_score": 0.5440104166666666
+  },
+  {
+   "generation": 720.0,
+   "hider_score": 0.29865451388888886,
+   "caught": 0.9921875,
+   "hunters_vs_runner_caught": 0.484375,
+   "hiders_vs_chaser_score": 0.5424696180555556
+  },
+  {
+   "generation": 730.0,
+   "hider_score": 0.3475260416666667,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.3515625,
+   "hiders_vs_chaser_score": 0.5989366319444445
+  },
+  {
+   "generation": 740.0,
+   "hider_score": 0.3306206597222222,
+   "caught": 0.984375,
+   "hunters_vs_runner_caught": 0.5078125,
+   "hiders_vs_chaser_score": 0.5193576388888889
+  },
+  {
+   "generation": 750.0,
+   "hider_score": 0.3518663194444444,
+   "caught": 0.96875,
+   "hunters_vs_runner_caught": 0.484375,
+   "hiders_vs_chaser_score": 0.5130642361111112
+  },
+  {
+   "generation": 760.0,
+   "hider_score": 0.336328125,
+   "caught": 0.9609375,
+   "hunters_vs_runner_caught": 0.5234375,
+   "hiders_vs_chaser_score": 0.6108072916666667
+  },
+  {
+   "generation": 770.0,
+   "hider_score": 0.36236979166666666,
+   "caught": 0.953125,
+   "hunters_vs_runner_caught": 0.3828125,
+   "hiders_vs_chaser_score": 0.5885199652777777
+  },
+  {
+   "generation": 780.0,
+   "hider_score": 0.4011284722222222,
+   "caught": 0.921875,
+   "hunters_vs_runner_caught": 0.546875,
+   "hiders_vs_chaser_score": 0.5345486111111111
+  },
+  {
+   "generation": 790.0,
+   "hider_score": 0.4437065972222222,
+   "caught": 0.90625,
+   "hunters_vs_runner_caught": 0.484375,
+   "hiders_vs_chaser_score": 0.4374782986111111
+  },
+  {
+   "generation": 800.0,
+   "hider_score": 0.45839843750000003,
+   "caught": 0.9140625,
+   "hunters_vs_runner_caught": 0.625,
+   "hiders_vs_chaser_score": 0.4229817708333333
+  },
+  {
+   "generation": 810.0,
+   "hider_score": 0.4800130208333333,
+   "caught": 0.875,
+   "hunters_vs_runner_caught": 0.6328125,
+   "hiders_vs_chaser_score": 0.4805555555555556
+  },
+  {
+   "generation": 820.0,
+   "hider_score": 0.4516927083333333,
+   "caught": 0.890625,
+   "hunters_vs_runner_caught": 0.6328125,
+   "hiders_vs_chaser_score": 0.49476996527777783
+  },
+  {
+   "generation": 830.0,
+   "hider_score": 0.4829644097222222,
+   "caught": 0.8828125,
+   "hunters_vs_runner_caught": 0.7109375,
+   "hiders_vs_chaser_score": 0.5126085069444444
+  },
+  {
+   "generation": 840.0,
+   "hider_score": 0.5044053819444445,
+   "caught": 0.8828125,
+   "hunters_vs_runner_caught": 0.7265625,
+   "hiders_vs_chaser_score": 0.5298611111111111
+  },
+  {
+   "generation": 850.0,
+   "hider_score": 0.4822482638888889,
+   "caught": 0.8515625,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.5552083333333333
+  },
+  {
+   "generation": 860.0,
+   "hider_score": 0.5314019097222222,
+   "caught": 0.8671875,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.5952690972222221
+  },
+  {
+   "generation": 870.0,
+   "hider_score": 0.523654513888889,
+   "caught": 0.8671875,
+   "hunters_vs_runner_caught": 0.765625,
+   "hiders_vs_chaser_score": 0.6188368055555555
+  },
+  {
+   "generation": 880.0,
+   "hider_score": 0.5695963541666667,
+   "caught": 0.765625,
+   "hunters_vs_runner_caught": 0.8203125,
+   "hiders_vs_chaser_score": 0.5725911458333333
+  },
+  {
+   "generation": 890.0,
+   "hider_score": 0.5243272569444444,
+   "caught": 0.8203125,
+   "hunters_vs_runner_caught": 0.8046875,
+   "hiders_vs_chaser_score": 0.6744574652777777
+  },
+  {
+   "generation": 900.0,
+   "hider_score": 0.5962022569444445,
+   "caught": 0.71875,
+   "hunters_vs_runner_caught": 0.890625,
+   "hiders_vs_chaser_score": 0.7137586805555556
+  }
+ ]
+}
