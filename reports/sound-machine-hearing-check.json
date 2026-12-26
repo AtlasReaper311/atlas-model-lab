@@ -1,0 +1,32 @@
+{
+  "hearing_network": "feat/model-lab-hearing",
+  "sounds": 150,
+  "network": {
+    "kick": {
+      "called_what_it_is": 1.0,
+      "called_only_that": 1.0
+    },
+    "snare": {
+      "called_what_it_is": 0.96,
+      "called_only_that": 0.811
+    },
+    "hat": {
+      "called_what_it_is": 1.0,
+      "called_only_that": 1.0
+    }
+  },
+  "code-made": {
+    "kick": {
+      "called_what_it_is": 0.987,
+      "called_only_that": 0.919
+    },
+    "snare": {
+      "called_what_it_is": 0.847,
+      "called_only_that": 0.757
+    },
+    "hat": {
+      "called_what_it_is": 1.0,
+      "called_only_that": 1.0
+    }
+  }
+}
