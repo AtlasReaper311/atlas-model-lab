@@ -1,0 +1,6 @@
+name: ramone-machine-state
+version: "0.1.0"
+description: DRAFT, off. Lets Ramone answer "how is my PC feeling?" by reading one verdict file. Read only, no model, no shell, no network. Does nothing until an enabled file exists.
+author: atlas
+provides_tools:
+  - machine_state
