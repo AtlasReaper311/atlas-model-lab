@@ -19,4 +19,6 @@ Thumbs.db
 .idea/
 .vscode/
 .cache/
+web/tiny-gpt/index.html
 web/dist/
+web/tiny-gpt/index-v2.html
