@@ -21,6 +21,7 @@ import numpy.typing as npt
 
 from atlas_model_lab.machine_state.detectors import (
     MIN_TRAIN_MINUTES,
+    SUSTAIN_WINDOWS,
     FixedLimits,
     NeuralNormality,
     RobustZ,
@@ -37,7 +38,6 @@ from atlas_model_lab.machine_state.samples import STATES, Sample, label_states, 
 
 FloatArray = npt.NDArray[np.float64]
 
-SUSTAIN_WINDOWS = 10  # flagged windows in a row before anyone is told: about five minutes
 REARM_S = 1800.0  # an episode ends after this long without a flagged window
 TRAIN_FRACTION = 0.7
 INJECT_SAMPLES = 40  # twenty minutes

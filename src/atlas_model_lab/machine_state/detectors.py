@@ -22,7 +22,12 @@ import numpy as np
 import numpy.typing as npt
 
 from atlas_model_lab.layers import Dense, ReLU
-from atlas_model_lab.machine_state.features import FEATURE_FLOORS, FEATURE_NAMES, Windows
+from atlas_model_lab.machine_state.features import (
+    FEATURE_FLOORS,
+    FEATURE_NAMES,
+    MAX_GAP_S,
+    Windows,
+)
 from atlas_model_lab.machine_state.samples import METRICS
 
 FloatArray = npt.NDArray[np.float64]
@@ -30,7 +35,8 @@ FloatArray = npt.NDArray[np.float64]
 # A state needs at least this much distinct sampling before a model for it is trusted. Below it
 # the engine says "not enough history" and gives no verdict, never an apparent "normal".
 MIN_TRAIN_MINUTES = 120.0
-THRESHOLD_MARGIN = 1.25
+THRESHOLD_MARGIN = 1.1
+SUSTAIN_WINDOWS = 10  # must match the alert rule in evaluate.py
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +62,34 @@ def _scale(train: FloatArray) -> tuple[FloatArray, FloatArray]:
     return centre, np.maximum(mad, FEATURE_FLOORS)
 
 
+def sustained_floor(raw: FloatArray, ends: FloatArray, k: int) -> float:
+    """The smallest threshold at which ``raw`` never holds ``k`` flagged windows in a row.
+
+    A sustained alert needs the smallest of ``k`` consecutive scores to reach the threshold, so
+    the answer is the largest such minimum anywhere in the data. Runs are split at gaps.
+    """
+
+    best = 0.0
+    start = 0
+    for i in range(1, raw.size + 1):
+        if i == raw.size or ends[i] - ends[i - 1] > MAX_GAP_S:
+            run = raw[start:i]
+            if run.size >= k:
+                rolling = np.lib.stride_tricks.sliding_window_view(run, k).min(axis=1)
+                best = max(best, float(rolling.max()))
+            start = i
+    return best
+
+
+def _calibrated(raw: FloatArray, ends: FloatArray) -> float:
+    """Threshold set for the alert rule that is actually used, not for single windows."""
+
+    floor = sustained_floor(raw, ends, SUSTAIN_WINDOWS)
+    return float(max(floor, np.quantile(raw, 0.99)) * THRESHOLD_MARGIN) if floor == 0.0 else float(
+        floor * THRESHOLD_MARGIN
+    )
+
+
 def _split_calibration(count: int) -> int:
     """Index where the calibration tail starts: the last quarter, in time order."""
 
@@ -72,16 +106,15 @@ class RobustZ:
 
     def fit(self, windows: Windows, states: Sequence[str]) -> None:
         for state in states:
-            rows = windows.features[[s == state for s in windows.states]]
+            mask = np.array([s == state for s in windows.states])
+            rows, ends = windows.features[mask], windows.end_ts[mask]
             if rows.shape[0] < 8:
                 continue
             cut = _split_calibration(rows.shape[0])
             centre, scale = _scale(rows[:cut])
             raw = np.max(np.abs((rows - centre) / scale), axis=1)
             self.centre[state], self.scale[state] = centre, scale
-            self.threshold[state] = float(
-                max(np.quantile(raw[:cut], 0.99), np.quantile(raw[cut:], 0.99)) * THRESHOLD_MARGIN
-            )
+            self.threshold[state] = _calibrated(raw[cut:], ends[cut:])
 
     def score(self, windows: Windows) -> FloatArray:
         out = np.full(windows.features.shape[0], np.nan, dtype=np.float64)
@@ -177,7 +210,8 @@ class NeuralNormality:
     def fit(self, windows: Windows, states: Sequence[str] | None = None) -> None:
         wanted = list(states) if states is not None else sorted(set(windows.states))
         for state in wanted:
-            rows = windows.features[[s == state for s in windows.states]]
+            mask = np.array([s == state for s in windows.states])
+            rows, ends = windows.features[mask], windows.end_ts[mask]
             minutes = rows.shape[0] * 0.5
             self.train_minutes[state] = minutes
             if minutes < MIN_TRAIN_MINUTES:
@@ -201,10 +235,7 @@ class NeuralNormality:
             fitted.sort(key=lambda pair: pair[0])
             self.nets[state] = [net for _, net in fitted[: self.ensemble]]
             per_window = self._errors(state, rows).mean(axis=1)
-            self.threshold[state] = float(
-                max(np.quantile(per_window[:cut], 0.99), np.quantile(per_window[cut:], 0.99))
-                * THRESHOLD_MARGIN
-            )
+            self.threshold[state] = _calibrated(per_window[cut:], ends[cut:])
 
     def has_state(self, state: str) -> bool:
         return state in self.nets

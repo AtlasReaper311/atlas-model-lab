@@ -57,3 +57,27 @@ failures). Found within about ten minutes of the fault ending:
 
 Days of recording that include real gaming and real Ramone work, so those two states clear the
 120 minute minimum. Until then they return "not enough history" and give no verdict.
+
+## Three-day update (25 to 28 Dec, 72 hours, 8,517 readings)
+
+The recorder ran for three days, through a restart, games and a lot of setup work. Gaps were
+small: the largest were a 33 minute deliberate pause and an 8 minute restart. About 71.5 of the
+72.4 hours are gap-free.
+
+* Idle now has 65 hours. Gaming has 78 minutes (below the 120 minute minimum, so it still gives
+  no verdict). `ramone_busy` has none: Ramone's model does not appear in the sampler's Ollama
+  block, so the state cannot be seen with these numbers.
+* The alert threshold is now set for the rule that is actually used (ten odd windows in a row)
+  instead of for single windows. That change was made after seeing a first run of this data, so
+  the 10 hour test below is not fully clean.
+* On 10 hours of held-out real idle: 0 false alarms for all three detectors.
+* Injected faults: only the obvious ones are found. A 90 C GPU and a CPU held at 30 percent are
+  found by the learned detectors (the fixed limits find only the 90 C one). The subtle faults,
+  a GPU 12 C hotter, RAM creeping up, a lightly loaded CPU, are missed by all three.
+* Why: "idle" is not one thing. About 12 percent of the idle windows used to set the threshold
+  were light use (a game under 40 percent GPU, a model loading, a hot GPU after work). The model
+  correctly learned that those are normal, so a hotter GPU or more RAM is no longer unusual.
+  The earlier hour looked better only because it was a quiet hour.
+
+Not worth switching on yet. It would only catch what fixed limits mostly catch. It needs a fourth
+state for light use, time since the last heavy load as an input, and a way to see Ramone's work.
