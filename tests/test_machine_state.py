@@ -72,7 +72,7 @@ def test_windows_skip_gaps_and_transitions() -> None:
     first = synthetic_idle(20)
     second = synthetic_idle(20, start=START + 30.0 * 20 + 3600)
     windows = window_features(first + second)
-    assert windows.features.shape == (30, 10)  # two runs of 15; none across the hour gap
+    assert windows.features.shape == (30, 11)  # two runs of 15; none across the hour gap
     spike = first[:10] + [Sample(START + 300.0, 4, 33, 90, 60, 11200)] + first[10:]
     assert all(s == "idle" for s in window_features(spike).states)
 

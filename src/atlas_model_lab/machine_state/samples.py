@@ -23,13 +23,17 @@ FLOORS: dict[str, float] = {
     "vram_mb": 80.0,
 }
 
-STATES: tuple[str, ...] = ("idle", "gaming", "ramone_busy")
+STATES: tuple[str, ...] = ("idle", "light_use", "gaming", "ramone_busy")
 
 # gpu_util_pct at or above this with no Ollama model in VRAM is called "gaming". It means any
 # heavy GPU job (a game, a render, an encode); the numbers cannot tell those apart.
 GAMING_GPU_PCT = 40.0
 # gpu_util_pct at or above this with an Ollama model in VRAM is called "ramone_busy".
 BUSY_GPU_PCT = 15.0
+# Above either of these (and below gaming) the machine is in light use: a browser, a small game,
+# a model loading. It is normal, but it is not the same normal as a quiet idle.
+LIGHT_GPU_PCT = 6.0
+LIGHT_CPU_PCT = 8.0
 
 SAMPLE_SCHEMA = "atlas-machine-sample/v1"
 
@@ -51,6 +55,8 @@ class Sample:
     # True while our own heavy work (a render, a training run) was running. Such readings are
     # kept but never learned as normal.
     excluded: bool = False
+    # True while Ramone's model server says it is working on a request. None when not known.
+    llm_busy: bool | None = None
 
     def values(self) -> tuple[float, ...]:
         return tuple(float(getattr(self, name)) for name in METRICS)
@@ -66,6 +72,8 @@ class Sample:
                 record[extra] = value
         if self.excluded:
             record["excluded"] = True
+        if self.llm_busy is not None:
+            record["llm_busy"] = self.llm_busy
         return record
 
     @classmethod
@@ -89,6 +97,7 @@ class Sample:
             ts=ts,
             ollama_vram_mb=ollama if _finite(ollama) else 0.0,
             excluded=record.get("excluded") is True,
+            llm_busy=record["llm_busy"] if isinstance(record.get("llm_busy"), bool) else None,
             **core,
             **extras,
         )
@@ -148,8 +157,10 @@ def from_sampler_payload(
 def infer_state(samples: Sequence[Sample]) -> str:
     """Name the state the latest samples are in, from the median of up to the last three.
 
-    ``ramone_busy``: an Ollama model holds VRAM and the GPU is working.
+    ``ramone_busy``: Ramone's model server reports a request in progress, or an Ollama model
+    holds VRAM and the GPU is working.
     ``gaming``: the GPU is working hard and no Ollama model is in VRAM.
+    ``light_use``: some GPU or CPU work, well short of gaming.
     ``idle``: everything else.
     """
 
@@ -158,10 +169,15 @@ def infer_state(samples: Sequence[Sample]) -> str:
     recent = samples[-3:]
     util = sorted(s.gpu_util_pct for s in recent)[len(recent) // 2]
     ollama = sorted(s.ollama_vram_mb for s in recent)[len(recent) // 2]
+    cpu = sorted(s.cpu_pct for s in recent)[len(recent) // 2]
+    if all(s.llm_busy for s in recent):
+        return "ramone_busy"
     if ollama > 0.0 and util >= BUSY_GPU_PCT:
         return "ramone_busy"
     if ollama <= 0.0 and util >= GAMING_GPU_PCT:
         return "gaming"
+    if util >= LIGHT_GPU_PCT or cpu >= LIGHT_CPU_PCT:
+        return "light_use"
     return "idle"
 
 

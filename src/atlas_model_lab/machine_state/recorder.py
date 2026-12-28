@@ -27,6 +27,7 @@ from pathlib import Path
 from atlas_model_lab.machine_state.samples import Sample, from_sampler_payload
 
 DEFAULT_URL = "http://127.0.0.1:9000/telemetry"
+LLM_SLOTS_URL = "http://127.0.0.1:8095/slots"
 INTERVAL_S = 30.0
 _BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 # Every program this module starts is started with this flag, so no console window can ever
@@ -87,6 +88,21 @@ def in_marked_span(folder: Path, ts: float) -> bool:
         return False
 
 
+def read_llm_busy(url: str = LLM_SLOTS_URL, timeout_s: float = 2.0) -> bool | None:
+    """Is Ramone's model server working on a request? Only this yes or no is kept.
+
+    Reads the server's own ``/slots`` page over loopback. It starts no program and the answer's
+    prompt text is never looked at or stored. None means the server could not be reached.
+    """
+
+    try:
+        with urllib.request.urlopen(url, timeout=timeout_s) as response:  # noqa: S310
+            slots = json.loads(response.read().decode("utf-8"))
+        return any(bool(slot.get("is_processing")) for slot in slots if isinstance(slot, dict))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def read_gpu_extras(timeout_s: float = 3.0) -> dict[str, float | None]:
     """Power, fan and SM clock from ``nvidia-smi``; empty when it is missing or slow."""
 
@@ -119,7 +135,10 @@ def fetch_sample(
             payload = json.loads(response.read().decode("utf-8"))
     except (OSError, ValueError):
         return None
-    return from_sampler_payload(payload, read_gpu_extras() if gpu_extras else None)
+    sample = from_sampler_payload(payload, read_gpu_extras() if gpu_extras else None)
+    if sample is not None and gpu_extras:
+        sample = replace(sample, llm_busy=read_llm_busy())
+    return sample
 
 
 def append_sample(folder: Path, sample: Sample) -> Path:

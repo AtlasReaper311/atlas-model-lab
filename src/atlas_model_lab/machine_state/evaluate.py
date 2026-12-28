@@ -204,6 +204,26 @@ def _longest_run(samples: Sequence[Sample], cutoff: float, state: str) -> tuple[
     return best
 
 
+def _longest_run_between(samples: Sequence[Sample], before: float, state: str) -> tuple[int, int]:
+    """Longest gap-free run of ``state`` readings that all fall before ``before``."""
+
+    labels = label_states(samples)
+    best = (0, 0)
+    for start, stop in split_runs(samples):
+        i = start
+        while i < stop and samples[i].ts < before:
+            if labels[i] == state:
+                j = i
+                while j < stop and labels[j] == state and samples[j].ts < before:
+                    j += 1
+                if j - i > best[1] - best[0]:
+                    best = (i, j)
+                i = j
+            else:
+                i += 1
+    return best
+
+
 def _state_cutoffs(samples: Sequence[Sample], windows: Windows) -> dict[str, float]:
     cuts: dict[str, float] = {}
     for state in STATES:
@@ -236,12 +256,31 @@ def evaluate(
     trials: int = 30,
     epochs: int = 1500,
     noise: float = 1.0,
+    holdout_before: float | None = None,
+    train_after: float | None = None,
 ) -> dict[str, Any]:
-    """Train on the first 70 percent of each state's time, test on the rest."""
+    """Train on the first 70 percent of each state's time, test on the rest.
+
+    With ``holdout_before`` set, the test block is every reading before that time and training
+    uses only windows ending after ``train_after``; the last quarter of those, in time order,
+    sets the threshold. Nothing about the test block is used to choose anything.
+    """
 
     windows = window_features(samples)
-    cuts = _state_cutoffs(samples, windows)
-    train = _train_view(windows, cuts)
+    if holdout_before is None:
+        cuts = _state_cutoffs(samples, windows)
+        train = _train_view(windows, cuts)
+        low, high = None, None
+    else:
+        low, high = samples[0].ts - 1.0, holdout_before
+        keep = [i for i, e in enumerate(windows.end_ts) if e >= (train_after or holdout_before)]
+        train = Windows(
+            windows.features[keep],
+            windows.end_ts[keep],
+            [windows.states[i] for i in keep],
+            [windows.sample_index[i] for i in keep],
+        )
+        cuts = {s: high for s in STATES}
     trained_states = [
         s for s in STATES if s in cuts and train.states.count(s) * 0.5 >= MIN_TRAIN_MINUTES
     ]
@@ -271,7 +310,10 @@ def evaluate(
             entry["status"] = "not enough history; no verdicts given"
             report["states"][state] = entry
             continue
-        start, stop = _longest_run(samples, cuts[state], state)
+        if high is None:
+            start, stop = _longest_run(samples, cuts[state], state)
+        else:
+            start, stop = _longest_run_between(samples, high, state)
         run = list(samples[start:stop])
         entry["status"] = "evaluated"
         entry["test_minutes"] = round(len(run) * SAMPLE_INTERVAL_S / 60.0, 1)
@@ -281,6 +323,20 @@ def evaluate(
             continue
         clean = window_features(run)
         test_hours = len(run) * SAMPLE_INTERVAL_S / 3600.0
+        if high is not None:
+            # False alarms are counted over every held-out window of this state, not just the
+            # longest run; the longest run is only where faults are injected.
+            block = [x for x in samples if x.ts < high]
+            every = window_features(block)
+            keep = [i for i, st in enumerate(every.states) if st == state]
+            clean = Windows(
+                every.features[keep],
+                every.end_ts[keep],
+                [every.states[i] for i in keep],
+                [every.sample_index[i] for i in keep],
+            )
+            test_hours = len(keep) * SAMPLE_INTERVAL_S / 3600.0
+            entry["test_minutes"] = round(test_hours * 60.0, 1)
         clean_scores = _scores(detectors, clean)
         entry["false_alarms"] = {
             name: {
