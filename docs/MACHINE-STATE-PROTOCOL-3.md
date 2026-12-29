@@ -37,3 +37,29 @@ sampler reads the CPU inside Linux and sees about 1.7 percent through the whole 
 
 Anything less is a no, and the result says so. A state with under 120 minutes of training data
 gives no verdict and is reported as such.
+
+## Round three result (run once, three seeds, no tuning)
+
+Recording: 79.5 hours, 9,369 readings. Idle test: 1,410 minutes of held-out real data. Gaming
+test: 164 minutes, all of Hitman, with training on Ghost of Tsushima and earlier heavy-GPU
+stretches. `light_use` had too little training data after the split and gave no verdict.
+
+| | fixed limits | robust z | neural |
+|---|---|---|---|
+| idle: false alarms | 0 | 0 | 1, 2, 2 by seed |
+| idle: GPU 12 C or 4 C hotter, RAM up 8 or 3 points | 0/30 | 0/30 | 0/30 (one seed found 1 of 30) |
+| idle: GPU at 90 C | 29/30 | 0/30 | 29 to 30 of 30 (one seed 29) |
+| gaming (Hitman): false alarms | 0 | 1 | 1 |
+| gaming: the four subtle faults | 0/30 | 0 to 3 of 30 | 0 to 3 of 30 |
+| gaming: GPU at 90 C | 30/30 | 0 to 2 of 30 | 0 to 2 of 30 |
+
+**Verdict: no, on all three criteria.** The neural detector had more than one false alarm in
+idle in two of three seeds. It found none of the subtle faults in idle. In gaming it raised an
+alarm on Hitman's own normal play, so what it learned from Ghost of Tsushima did not carry over
+to a different game. Its few "finds" in gaming are overlap with that natural alarm, not real
+detection. Fixed limits still catch the one obvious case that the learned detectors catch worse.
+
+What this does show: with this data, one game is not a stable idea of "normal gaming", and
+"normal idle" is too wide to see a 4 to 12 C or a few RAM points. Further effort would need
+Windows CPU, many more varied hours per state, and a model of the game rather than the machine.
+It is not worth switching on.
