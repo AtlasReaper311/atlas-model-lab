@@ -11,6 +11,7 @@ import numpy.typing as npt
 from atlas_model_lab.machine_state.samples import (
     FLOORS,
     GAMING_GPU_PCT,
+    GAMING_POWER_W,
     METRICS,
     Sample,
     label_states,
@@ -74,7 +75,11 @@ def load_ages(samples: Sequence[Sample]) -> FloatArray:
     for i, sample in enumerate(samples):
         if sample.ts - previous > LOAD_AGE_RESET_GAP_S:
             last_heavy = sample.ts - LOAD_AGE_CAP_H * 3600.0
-        if sample.gpu_util_pct >= GAMING_GPU_PCT or sample.llm_busy:
+        if (
+            sample.gpu_util_pct >= GAMING_GPU_PCT
+            or (sample.gpu_power_w or 0.0) >= GAMING_POWER_W
+            or sample.llm_busy
+        ):
             last_heavy = sample.ts
         previous = sample.ts
         ages[i] = min(LOAD_AGE_CAP_H, (sample.ts - last_heavy) / 3600.0)
@@ -104,7 +109,9 @@ def window_features(samples: Sequence[Sample], window: int = WINDOW) -> Windows:
             if any(samples[i].excluded for i in range(first, last + 1)):
                 continue  # our own render or training was running; not normal to learn
             if block_states[0] in ("idle", "light_use") and any(
-                samples[i].gpu_util_pct >= GAMING_GPU_PCT for i in range(first, last + 1)
+                samples[i].gpu_util_pct >= GAMING_GPU_PCT
+                or (samples[i].gpu_power_w or 0.0) >= GAMING_POWER_W
+                for i in range(first, last + 1)
             ):
                 continue  # a single hot sample inside an "idle" window is a transition, not idle
             block = np.array(

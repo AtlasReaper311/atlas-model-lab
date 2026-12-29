@@ -30,6 +30,9 @@ STATES: tuple[str, ...] = ("idle", "light_use", "gaming", "ramone_busy")
 GAMING_GPU_PCT = 40.0
 # gpu_util_pct at or above this with an Ollama model in VRAM is called "ramone_busy".
 BUSY_GPU_PCT = 15.0
+# A game that is light on GPU use still draws real power: Hitman ran at 27 to 36 percent use and
+# 88 to 106 W, where a quiet desktop sits under about 40 W. Power counts as gaming from here.
+GAMING_POWER_W = 75.0
 # Above either of these (and below gaming) the machine is in light use: a browser, a small game,
 # a model loading. It is normal, but it is not the same normal as a quiet idle.
 LIGHT_GPU_PCT = 6.0
@@ -174,7 +177,9 @@ def infer_state(samples: Sequence[Sample]) -> str:
         return "ramone_busy"
     if ollama > 0.0 and util >= BUSY_GPU_PCT:
         return "ramone_busy"
-    if ollama <= 0.0 and util >= GAMING_GPU_PCT:
+    powers = sorted(s.gpu_power_w for s in recent if s.gpu_power_w is not None)
+    power = powers[len(powers) // 2] if powers else 0.0
+    if ollama <= 0.0 and (util >= GAMING_GPU_PCT or power >= GAMING_POWER_W):
         return "gaming"
     if util >= LIGHT_GPU_PCT or cpu >= LIGHT_CPU_PCT:
         return "light_use"
